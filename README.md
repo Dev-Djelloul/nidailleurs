@@ -1,27 +1,33 @@
 # NidAtlas
 
-NidAtlas is a private, French-language dashboard for keeping a housing search organized across France, Europe and Southeast Asia.
+NidAtlas est un tableau de bord privé, en français, pour organiser une recherche de logement en France, en Europe et en Asie du Sud-Est.
 
-## Run locally
+## Lancer le site en local
 
-Open `index.html` in a modern browser, or serve this folder over HTTP:
+Depuis la racine du dépôt, démarre un serveur HTTP :
 
 ```sh
-python3 -m http.server 4173
+python3 -m http.server 4173 --directory public
 ```
 
-Then visit `http://localhost:4173`.
+Puis ouvre `http://localhost:4173`.
 
-## Current features
+## Fonctionnalités actuelles
 
-- Interactive 3D globe with country outlines, regional shortcuts and housing markers.
-- Add an accommodation manually from its listing title and full address; the address is geocoded on request through the OpenStreetMap Nominatim service.
-- Track rent, listing link, notes, favorites and application/visit status.
-- Search and filter the personal list, and export a JSON backup.
-- Data is stored in this browser's local storage. It is not synchronized to a server and can be lost if browser storage is cleared; export a backup when needed.
+- Globe 3D interactif avec frontières des pays, raccourcis régionaux et marqueurs de logements.
+- Ajout manuel d’une annonce à partir de son titre et de son adresse complète ; l’adresse est géolocalisée à la demande par le service Nominatim d’OpenStreetMap.
+- Suivi du loyer, du lien de l’annonce, des notes, des favoris et du statut de candidature ou de visite.
+- Recherche et filtres dans la liste personnelle, avec export d’une copie JSON.
+- Les données sont enregistrées dans le stockage local de ce navigateur. Elles ne sont pas synchronisées avec un serveur et peuvent être perdues si le stockage du navigateur est effacé ; pense à exporter une sauvegarde.
 
-The map globe and country boundaries are loaded from public CDNs. Address lookup sends the address entered in the form to Nominatim. The app does not scrape housing portals or connect to a listings API.
+Le globe et les frontières sont chargés depuis des CDN publics. La recherche d’adresse transmet à Nominatim l’adresse saisie. L’application n’extrait pas les annonces des portails et n’est connectée à aucune API d’annonces.
 
-## Cloudflare Pages
+## Déploiement Cloudflare
 
-This is a static site and can be deployed to Cloudflare Pages without a build command or framework. Connect the GitHub repository, use the repository root as the build directory, leave the build command empty, and publish the root directory. A custom hostname such as `nidatlas.digitalblueskye.com` can be attached in Cloudflare Pages when ready; no domain or DNS changes are made by this project.
+Le site est servi par **Cloudflare Workers Static Assets**. Une fois Wrangler installé et authentifié sur le compte Cloudflare qui gère le domaine, exécute :
+
+```sh
+npm run deploy
+```
+
+La configuration Wrangler associe le Worker au sous-domaine `nidatlas.digitalblueskye.com`. Lors du déploiement, Cloudflare crée l’enregistrement DNS et le certificat TLS nécessaires. Aucune base de données ni commande de compilation n’est requise : le contenu du dossier `public/` est publié tel quel.
