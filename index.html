@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f6f7fb" />
+    <meta
+      name="description"
+      content="NidAtlas, votre espace personnel pour organiser votre recherche de logement partout dans le monde."
+    />
+    <title>NidAtlas — Mon prochain chez-moi</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="NidAtlas, accueil">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 40 40">
+              <path d="M7 18.5 20 8l13 10.5v13a1.5 1.5 0 0 1-1.5 1.5h-23A1.5 1.5 0 0 1 7 31.5z" />
+              <path d="M16 33V21h8v12M4 19l16-13 16 13" />
+              <circle cx="29" cy="12" r="3.3" />
+            </svg>
+          </span>
+          <span class="brand-name">nid<span>atlas</span></span>
+        </a>
+
+        <nav class="top-nav" aria-label="Navigation principale">
+          <a class="nav-link active" href="#dashboard">Mon espace</a>
+          <a class="nav-link" href="#logements">Mes logements <span id="nav-count">0</span></a>
+        </nav>
+
+        <div class="top-actions">
+          <span class="private-badge"><span></span> Espace privé</span>
+          <button class="avatar" type="button" aria-label="Profil">D</button>
+        </div>
+      </header>
+
+      <main id="dashboard">
+        <section class="welcome-row">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-dot"></span> TON PROCHAIN CHAPITRE COMMENCE ICI</div>
+            <h1>Un nouveau chez-toi,<br class="mobile-break" /> <span>quelque part dans le monde.</span></h1>
+            <p class="welcome-copy">Garde le cap. Chaque piste, chaque visite, chaque candidature au même endroit.</p>
+          </div>
+          <button class="primary-button add-listing-button" type="button" data-open-modal>
+            <span class="plus-icon">+</span> Ajouter un logement
+          </button>
+        </section>
+
+        <section class="stats-row" aria-label="Résumé de la recherche">
+          <article class="stat-card">
+            <span class="stat-icon stat-icon-blue" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z" /></svg>
+            </span>
+            <div><span class="stat-label">Logements repérés</span><strong id="stat-total">0</strong></div>
+          </article>
+          <article class="stat-card">
+            <span class="stat-icon stat-icon-lilac" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M8 3v3m8-3v3M4 9h16M6 5h12a2 2 0 0 1 2 2v12H4V7a2 2 0 0 1 2-2Z" /><path d="m9 15 2 2 4-4" /></svg>
+            </span>
+            <div><span class="stat-label">Candidatures envoyées</span><strong id="stat-applications">0</strong></div>
+          </article>
+          <article class="stat-card">
+            <span class="stat-icon stat-icon-peach" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z" /><circle cx="12" cy="9" r="2.3" /></svg>
+            </span>
+            <div><span class="stat-label">Visites à venir</span><strong id="stat-visits">0</strong></div>
+          </article>
+          <article class="deadline-card">
+            <span class="deadline-sparkle" aria-hidden="true">✳</span>
+            <div><span class="stat-label">Mon horizon</span><strong>Hiver 2027</strong></div>
+            <span class="deadline-caption">Le bon endroit, au bon moment.</span>
+          </article>
+        </section>
+
+        <section class="workspace-grid">
+          <aside class="list-panel panel" id="logements">
+            <div class="panel-heading">
+              <div>
+                <div class="section-kicker">TON CARNET DE RECHERCHE</div>
+                <h2>Mes logements <span class="heading-count" id="heading-count">0</span></h2>
+              </div>
+              <button class="icon-button sort-button" id="sort-button" type="button" aria-label="Trier par date" title="Trier par date">
+                <svg viewBox="0 0 24 24"><path d="M4 7h16M7 12h10m-7 5h4" /></svg>
+              </button>
+            </div>
+
+            <label class="search-box">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 4.5 4.5" /></svg>
+              <input id="search-input" type="search" placeholder="Ville, adresse, mot-clé..." autocomplete="off" />
+              <kbd>⌘ K</kbd>
+            </label>
+
+            <div class="filter-row" role="group" aria-label="Filtrer les logements">
+              <button class="filter-chip selected" type="button" data-status-filter="all">Tout <span id="filter-all-count">0</span></button>
+              <button class="filter-chip" type="button" data-status-filter="application">Candidatures</button>
+              <button class="filter-chip" type="button" data-status-filter="visit">Visites</button>
+              <button class="filter-chip" type="button" data-status-filter="favorite" aria-label="Favoris">♥</button>
+            </div>
+
+            <div class="listing-list" id="listing-list" aria-live="polite"></div>
+            <div class="list-footer">
+              <span><span class="sync-dot"></span> Enregistré sur cet appareil</span>
+              <button type="button" id="export-button">Exporter mes données <span aria-hidden="true">↗</span></button>
+            </div>
+          </aside>
+
+          <section class="map-panel" aria-label="Carte du monde interactive">
+            <div class="map-head">
+              <div class="map-title">
+                <span class="map-title-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M3.5 12h17M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg>
+                </span>
+                <div><div class="section-kicker">EXPLORER LES POSSIBLES</div><h2>Le monde est à toi</h2></div>
+              </div>
+              <button class="map-menu-button" type="button" id="reset-view" title="Recentrer le globe" aria-label="Recentrer le globe">
+                <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4m-4 5a8 8 0 0 0 14.9 3M20 20v-4h-4" /></svg>
+              </button>
+            </div>
+
+            <div class="region-pills" role="group" aria-label="Régions favorites">
+              <button type="button" class="region-pill active" data-region="all"><span class="region-dot dot-all"></span> Partout</button>
+              <button type="button" class="region-pill" data-region="france"><span class="region-dot dot-france"></span> France</button>
+              <button type="button" class="region-pill" data-region="europe"><span class="region-dot dot-europe"></span> Europe</button>
+              <button type="button" class="region-pill" data-region="asia"><span class="region-dot dot-asia"></span> Asie du Sud-Est</button>
+            </div>
+
+            <div class="globe-wrap">
+              <div class="globe-halo"></div>
+              <div id="globeViz" role="img" aria-label="Globe interactif. Fais-le glisser pour explorer et clique sur un marqueur pour ouvrir un logement."></div>
+              <div class="map-loading" id="map-loading">
+                <span class="loading-spinner"></span> Préparation du globe…
+              </div>
+              <div class="map-tooltip" id="map-tooltip"></div>
+              <div class="map-note"><span class="note-pin">✦</span> Clique sur un logement pour voir sa fiche</div>
+              <div class="map-attribution">Frontières : Natural Earth · Géocodage : © OpenStreetMap</div>
+            </div>
+            <div class="map-bottom">
+              <span class="map-hint"><span class="drag-icon">↔</span> Fais glisser pour explorer</span>
+              <div class="map-legend"><span><i class="legend-dot legend-pink"></i> Favori</span><span><i class="legend-dot legend-blue"></i> À suivre</span></div>
+            </div>
+          </section>
+
+          <aside class="details-panel panel" id="details-panel">
+            <div class="detail-topline">
+              <div class="section-kicker">TA PROCHAINE PÉPITE</div>
+              <span class="detail-live"><i></i> À ton rythme</span>
+            </div>
+            <div id="detail-content" class="detail-content"></div>
+            <div class="privacy-note">
+              <span class="privacy-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3" /></svg>
+              </span>
+              <p><strong>Tes données restent à toi.</strong><br />Tes logements sont sauvegardés dans ce navigateur, pas sur un serveur.</p>
+            </div>
+          </aside>
+        </section>
+      </main>
+      <footer class="app-footer"><span>Fait pour trouver un endroit où l’on se sent chez soi.</span><span>NidAtlas <i>✳</i> 2026</span></footer>
+    </div>
+
+    <div class="modal-backdrop" id="listing-modal" aria-hidden="true">
+      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-heading">
+          <div class="modal-heading-icon">
+            <svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z" /></svg>
+          </div>
+          <div><span class="section-kicker">UNE NOUVELLE PISTE ?</span><h2 id="modal-title">Ajouter un logement</h2></div>
+          <button class="modal-close" type="button" data-close-modal aria-label="Fermer">×</button>
+        </div>
+        <p class="modal-description">Ajoute l’adresse de l’annonce : on la placera sur le globe pour toi.</p>
+        <form id="listing-form">
+          <label class="field-label">Nom de l’annonce <span>*</span>
+            <input name="title" type="text" placeholder="Ex. Appartement lumineux près du canal" required maxlength="100" />
+          </label>
+          <label class="field-label">Adresse complète <span>*</span>
+            <input name="address" type="text" placeholder="N° et rue, code postal, ville, pays" required maxlength="220" autocomplete="street-address" />
+            <small>L’adresse est envoyée à OpenStreetMap pour trouver le point sur la carte.</small>
+          </label>
+          <div class="form-grid">
+            <label class="field-label">Loyer mensuel
+              <div class="input-with-suffix"><input name="rent" type="number" min="0" step="1" placeholder="850" /><span>€ / mois</span></div>
+            </label>
+            <label class="field-label">Type de logement
+              <select name="type"><option>Appartement</option><option>Colocation</option><option>Maison</option><option>Studio</option><option>Chambre</option><option>Autre</option></select>
+            </label>
+          </div>
+          <div class="form-grid">
+            <label class="field-label">Statut
+              <select name="status"><option value="saved">À contacter</option><option value="application">Candidature envoyée</option><option value="visit">Visite prévue</option><option value="waiting">En attente</option><option value="rejected">Refusé</option><option value="accepted">Retenu 🎉</option></select>
+            </label>
+            <label class="field-label">Lien de l’annonce
+              <input name="url" type="url" placeholder="https://..." maxlength="500" />
+            </label>
+          </div>
+          <label class="field-label">Quelques notes
+            <textarea name="notes" rows="2" placeholder="Ce qui te plaît, questions à poser, date de visite…" maxlength="1200"></textarea>
+          </label>
+          <p class="form-error" id="form-error" role="alert"></p>
+          <div class="modal-actions">
+            <button type="button" class="secondary-button" data-close-modal>Annuler</button>
+            <button type="submit" class="primary-button" id="save-listing-button"><span class="plus-icon">+</span> Placer sur le globe</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
+    <script src="https://unpkg.com/globe.gl"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
