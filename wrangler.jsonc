@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "nidatlas",
+  "name": "nidailleurs",
   "compatibility_date": "2026-11-08",
   "assets": {
     "directory": "./public",
@@ -8,7 +8,7 @@
   },
   "routes": [
     {
-      "pattern": "nidatlas.digitalblueskye.com",
+      "pattern": "nidailleurs.digitalblueskye.com",
       "custom_domain": true
     }
   ]

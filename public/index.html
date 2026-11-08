@@ -3,93 +3,195 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f6f7fb" />
+    <meta name="theme-color" content="#171126" />
     <meta
       name="description"
-      content="NidAtlas, votre espace personnel pour organiser votre recherche de logement partout dans le monde."
+      content="Nid’Ailleurs, ton petit espace pour imaginer et préparer ton prochain chez-toi, en France ou ailleurs."
     />
-    <title>NidAtlas — Mon prochain chez-moi</title>
+    <title>Nid’Ailleurs — Mon prochain chez-moi</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Fredoka:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Nunito+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
     />
     <link rel="stylesheet" href="styles.css" />
   </head>
-  <body>
+  <body data-theme="dark">
     <div class="app-shell">
       <header class="topbar">
-        <a class="brand" href="#" aria-label="NidAtlas, accueil">
+        <a class="brand" href="#" aria-label="Nid’Ailleurs, accueil">
           <span class="brand-mark" aria-hidden="true">
             <svg viewBox="0 0 40 40">
-              <path d="M7 18.5 20 8l13 10.5v13a1.5 1.5 0 0 1-1.5 1.5h-23A1.5 1.5 0 0 1 7 31.5z" />
-              <path d="M16 33V21h8v12M4 19l16-13 16 13" />
-              <circle cx="29" cy="12" r="3.3" />
+              <path d="m4 21 11.5-9 10.5 8v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V21z" />
+              <path d="M12 32v-8h7v8" />
+              <circle class="brand-globe" cx="30.5" cy="10.5" r="6.5" />
+              <path class="brand-globe-lines" d="M24 10.5h13m-6.5-6.5a11 11 0 0 0 0 13m0-13a11 11 0 0 1 0 13" />
+              <path class="brand-spark" d="m8 6 .8 2.1L11 9l-2.2.8L8 12l-.8-2.2L5 9l2.2-.9z" />
             </svg>
           </span>
-          <span class="brand-name">nid<span>atlas</span></span>
+          <span class="brand-name">nid<span>’ailleurs</span></span>
         </a>
 
         <nav class="top-nav" aria-label="Navigation principale">
-          <a class="nav-link active" href="#dashboard">Mon espace</a>
+          <a class="nav-link active" href="#dashboard">Mon petit monde</a>
           <a class="nav-link" href="#logements">Mes logements <span id="nav-count">0</span></a>
+          <a class="nav-link" href="#calendrier">Mon calendrier</a>
         </nav>
 
         <div class="top-actions">
+          <details class="font-menu" id="font-menu">
+            <summary class="font-menu-toggle" aria-label="Choisir l’ambiance de lecture" title="Ambiance de lecture">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19 8.5 5h3L17 19M5.5 13h9M16 5h5m-2.5 0v14m-2.5-9h5" /></svg>
+              <span class="visually-hidden">Choisir l’ambiance de lecture</span>
+            </summary>
+            <div class="font-menu-options" role="group" aria-label="Ambiance de lecture">
+              <span>Ambiance de lecture</span>
+              <button type="button" data-font-theme="tender" aria-pressed="true">Tendre &amp; voyageuse</button>
+              <button type="button" data-font-theme="bubbly" aria-pressed="false">Pétillante &amp; décalée</button>
+              <button type="button" data-font-theme="family" aria-pressed="false">Douce &amp; familiale</button>
+              <button type="button" data-font-theme="cabin" aria-pressed="false">Carnet d’aventure</button>
+              <button type="button" data-font-theme="chic" aria-pressed="false">Chic &amp; tranquille</button>
+              <button type="button" data-font-theme="sunny" aria-pressed="false">Petit soleil</button>
+            </div>
+          </details>
+          <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Activer le thème clair" aria-pressed="true" title="Activer le thème clair">
+            <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.4A8.4 8.4 0 0 1 8.6 3.8 8.7 8.7 0 1 0 20.2 15.4Z" /></svg>
+            <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" /></svg>
+          </button>
+          <span class="theme-status" id="theme-status" role="status" aria-live="polite"></span>
           <span class="private-badge"><span></span> Espace privé</span>
-          <button class="avatar" type="button" aria-label="Profil">D</button>
+          <button class="avatar" type="button" aria-label="Mon espace, profil de D" title="Mon espace">D</button>
         </div>
       </header>
 
       <main id="dashboard">
-        <section class="welcome-row">
-          <div>
-            <div class="eyebrow"><span class="eyebrow-dot"></span> TON PROCHAIN CHAPITRE COMMENCE ICI</div>
-            <h1>Un nouveau chez-toi,<br class="mobile-break" /> <span>quelque part dans le monde.</span></h1>
-            <p class="welcome-copy">Garde le cap. Chaque piste, chaque visite, chaque candidature au même endroit.</p>
-          </div>
-          <button class="primary-button add-listing-button" type="button" data-open-modal>
-            <span class="plus-icon">+</span> Ajouter un logement
-          </button>
-        </section>
+        <h1 class="visually-hidden">Nid’Ailleurs, ton prochain chez-toi</h1>
 
         <section class="stats-row" aria-label="Résumé de la recherche">
-          <article class="stat-card">
+          <button type="button" class="stat-card stat-card-homes" data-stat-action="homes" aria-label="Afficher tous les logements repérés">
             <span class="stat-icon stat-icon-blue" aria-hidden="true">
               <svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z" /></svg>
             </span>
             <div><span class="stat-label">Logements repérés</span><strong id="stat-total">0</strong></div>
-          </article>
-          <article class="stat-card">
+          </button>
+          <button type="button" class="stat-card stat-card-applications" data-stat-action="applications" aria-label="Afficher les candidatures envoyées">
             <span class="stat-icon stat-icon-lilac" aria-hidden="true">
               <svg viewBox="0 0 24 24"><path d="M8 3v3m8-3v3M4 9h16M6 5h12a2 2 0 0 1 2 2v12H4V7a2 2 0 0 1 2-2Z" /><path d="m9 15 2 2 4-4" /></svg>
             </span>
             <div><span class="stat-label">Candidatures envoyées</span><strong id="stat-applications">0</strong></div>
-          </article>
-          <article class="stat-card">
+          </button>
+          <button type="button" class="stat-card stat-card-visits" data-stat-action="visits" aria-label="Afficher les visites à venir">
             <span class="stat-icon stat-icon-peach" aria-hidden="true">
               <svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z" /><circle cx="12" cy="9" r="2.3" /></svg>
             </span>
             <div><span class="stat-label">Visites à venir</span><strong id="stat-visits">0</strong></div>
-          </article>
-          <article class="deadline-card">
+          </button>
+          <button type="button" class="deadline-card stat-card-horizon" data-stat-action="horizon" aria-label="Voir le compte à rebours et choisir ma date cible">
             <span class="deadline-sparkle" aria-hidden="true">✳</span>
-            <div><span class="stat-label">Mon horizon</span><strong>Hiver 2027</strong></div>
-            <span class="deadline-caption">Le bon endroit, au bon moment.</span>
-          </article>
+            <div><span class="stat-label">Mon horizon</span><strong id="stat-deadline">1er avril 2027</strong></div>
+          </button>
         </section>
 
         <section class="workspace-grid">
+          <section class="map-panel" aria-label="Carte du monde interactive">
+            <div class="map-head">
+              <div class="region-pills" role="group" aria-label="Régions favorites">
+                <button type="button" class="region-pill active" data-region="all"><span class="region-dot dot-all"></span> Partout</button>
+                <button type="button" class="region-pill" data-region="france"><span class="region-dot dot-france"></span> France</button>
+                <button type="button" class="region-pill" data-region="europe"><span class="region-dot dot-europe"></span> Europe</button>
+                <button type="button" class="region-pill" data-region="asia"><span class="region-dot dot-asia"></span> Asie du Sud-Est</button>
+              </div>
+              <div class="map-actions">
+                <div class="map-mode-switch" role="group" aria-label="Mode d’affichage de la carte">
+                  <button type="button" class="map-mode-button active" data-map-mode="globe" aria-label="Globe 3D" title="Globe 3D" aria-pressed="true">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 0 0 18m0-18a14 14 0 0 1 0 18" /></svg>
+                  </button>
+                  <button type="button" class="map-mode-button" data-map-mode="flat" aria-label="Carte en relief à plat" title="Carte en relief à plat" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 12h18M9 5a14 14 0 0 0 0 14m6-14a14 14 0 0 1 0 14" /></svg>
+                  </button>
+                  <button type="button" class="map-mode-button" data-map-mode="tilted" aria-label="Carte en relief inclinée" title="Carte en relief inclinée" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 8 15-4 3 12-15 4z" /><path d="m6 11 15-4m-12 8 15-4" /></svg>
+                  </button>
+                  <button type="button" class="map-mode-button" data-map-mode="street" aria-label="Plan des rues" title="Plan des rues" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 9 4m6 16 5-16M8 16h8M10 10h8" /><circle cx="12" cy="7" r="1" /></svg>
+                  </button>
+                  <button type="button" class="map-mode-button globe-rotation-button" id="globe-rotation-button" aria-label="Mettre le globe en pause" title="Mettre le globe en pause" aria-pressed="false" disabled>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14" /></svg>
+                  </button>
+                </div>
+                <button class="primary-button map-add-button" type="button" data-open-modal><span class="plus-icon">+</span> Ajouter un logement</button>
+                <button class="map-menu-button" type="button" id="reset-view" title="Recentrer la vue" aria-label="Recentrer la vue">
+                  <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4m-4 5a8 8 0 0 0 14.9 3M20 20v-4h-4" /></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="globe-wrap">
+              <div class="globe-halo"></div>
+              <div id="globeViz" role="img" aria-label="Globe interactif. Fais-le glisser pour explorer et clique sur un marqueur pour ouvrir un logement."></div>
+              <div id="flat-map-surface" class="flat-map-surface" data-projection="flat" hidden>
+                <div class="flat-map-plane">
+                  <svg id="flat-map-svg" viewBox="0 0 1600 760" preserveAspectRatio="none" role="img" aria-label="Carte du monde à plat">
+                    <g id="flat-map-countries"></g>
+                  </svg>
+                  <div class="flat-map-markers" id="flat-map-markers"></div>
+                </div>
+              </div>
+              <div id="street-map-surface" class="street-map-surface" hidden>
+                <div id="street-map" aria-label="Plan des rues interactif"></div>
+              </div>
+              <div class="map-loading" id="map-loading">
+                <span class="loading-spinner"></span> Préparation du globe…
+              </div>
+              <div class="map-tooltip" id="map-tooltip"></div>
+              <div class="map-zoom-controls" role="group" aria-label="Zoom de la carte">
+                <button type="button" data-map-zoom="in" aria-label="Zoomer" title="Zoomer">+</button>
+                <button type="button" data-map-zoom="out" aria-label="Dézoomer" title="Dézoomer">−</button>
+              </div>
+            </div>
+            <div class="map-bottom">
+              <div class="map-legend"><span><i class="legend-dot legend-pink"></i> Favori</span><span><i class="legend-dot legend-blue"></i> À suivre</span></div>
+            </div>
+          </section>
+        </section>
+
+        <section class="housing-support-grid" aria-label="Mes logements et détails">
           <aside class="list-panel panel" id="logements">
             <div class="panel-heading">
-              <div>
-                <div class="section-kicker">TON CARNET DE RECHERCHE</div>
-                <h2>Mes logements <span class="heading-count" id="heading-count">0</span></h2>
+              <h2>Logements <span class="heading-count" id="heading-count">0</span></h2>
+              <div class="panel-actions">
+                <div class="panel-popover-anchor">
+                  <button class="icon-button sort-button" id="sort-button" type="button" aria-label="Trier par date" title="Tri par date" aria-expanded="false" aria-controls="sort-options">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h11M4 18h6" /></svg>
+                  </button>
+                  <div class="sort-popover" id="sort-options" role="group" aria-label="Ordre de tri" hidden>
+                    <button type="button" class="sort-option" data-sort-order="newest">Plus récentes d’abord</button>
+                    <button type="button" class="sort-option" data-sort-order="oldest">Plus anciennes d’abord</button>
+                  </div>
+                </div>
+                <div class="panel-popover-anchor">
+                  <button class="icon-button filter-menu-button" id="filter-menu-button" type="button" aria-label="Afficher les filtres" title="Afficher les filtres" aria-expanded="false" aria-controls="listing-filter-options">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v5l-4 2v-7z" /></svg>
+                  </button>
+                  <div class="filter-row" id="listing-filter-options" role="group" aria-label="Filtrer les logements" hidden>
+                    <button class="filter-chip selected" type="button" data-status-filter="all" aria-pressed="true">Tout <span id="filter-all-count">0</span></button>
+                    <button class="filter-chip" type="button" data-status-filter="saved" aria-pressed="false">À contacter <span id="filter-saved-count">0</span></button>
+                    <button class="filter-chip" type="button" data-status-filter="application" aria-pressed="false">Candidature <span id="filter-application-count">0</span></button>
+                    <button class="filter-chip" type="button" data-status-filter="visit" aria-pressed="false">Visite prévue <span id="filter-visit-count">0</span></button>
+                    <button class="filter-chip" type="button" data-status-filter="waiting" aria-pressed="false">En attente <span id="filter-waiting-count">0</span></button>
+                    <button class="filter-chip" type="button" data-status-filter="rejected" aria-pressed="false">Refusé <span id="filter-rejected-count">0</span></button>
+                    <button class="filter-chip" type="button" data-status-filter="accepted" aria-pressed="false">Retenu <span id="filter-accepted-count">0</span></button>
+                    <button class="filter-chip" type="button" data-status-filter="favorite" aria-pressed="false">Favoris <span id="filter-favorite-count">0</span></button>
+                  </div>
+                </div>
               </div>
-              <button class="icon-button sort-button" id="sort-button" type="button" aria-label="Trier par date" title="Trier par date">
-                <svg viewBox="0 0 24 24"><path d="M4 7h16M7 12h10m-7 5h4" /></svg>
-              </button>
             </div>
 
             <label class="search-box">
@@ -98,72 +200,156 @@
               <kbd>⌘ K</kbd>
             </label>
 
-            <div class="filter-row" role="group" aria-label="Filtrer les logements">
-              <button class="filter-chip selected" type="button" data-status-filter="all">Tout <span id="filter-all-count">0</span></button>
-              <button class="filter-chip" type="button" data-status-filter="application">Candidatures</button>
-              <button class="filter-chip" type="button" data-status-filter="visit">Visites</button>
-              <button class="filter-chip" type="button" data-status-filter="favorite" aria-label="Favoris">♥</button>
-            </div>
-
             <div class="listing-list" id="listing-list" aria-live="polite"></div>
             <div class="list-footer">
-              <span><span class="sync-dot"></span> Enregistré sur cet appareil</span>
+              <span><span class="sync-dot"></span> Ton carnet, juste ici</span>
               <button type="button" id="export-button">Exporter mes données <span aria-hidden="true">↗</span></button>
             </div>
           </aside>
 
-          <section class="map-panel" aria-label="Carte du monde interactive">
-            <div class="map-head">
-              <div class="map-title">
-                <span class="map-title-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M3.5 12h17M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg>
-                </span>
-                <div><div class="section-kicker">EXPLORER LES POSSIBLES</div><h2>Le monde est à toi</h2></div>
-              </div>
-              <button class="map-menu-button" type="button" id="reset-view" title="Recentrer le globe" aria-label="Recentrer le globe">
-                <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4m-4 5a8 8 0 0 0 14.9 3M20 20v-4h-4" /></svg>
-              </button>
-            </div>
-
-            <div class="region-pills" role="group" aria-label="Régions favorites">
-              <button type="button" class="region-pill active" data-region="all"><span class="region-dot dot-all"></span> Partout</button>
-              <button type="button" class="region-pill" data-region="france"><span class="region-dot dot-france"></span> France</button>
-              <button type="button" class="region-pill" data-region="europe"><span class="region-dot dot-europe"></span> Europe</button>
-              <button type="button" class="region-pill" data-region="asia"><span class="region-dot dot-asia"></span> Asie du Sud-Est</button>
-            </div>
-
-            <div class="globe-wrap">
-              <div class="globe-halo"></div>
-              <div id="globeViz" role="img" aria-label="Globe interactif. Fais-le glisser pour explorer et clique sur un marqueur pour ouvrir un logement."></div>
-              <div class="map-loading" id="map-loading">
-                <span class="loading-spinner"></span> Préparation du globe…
-              </div>
-              <div class="map-tooltip" id="map-tooltip"></div>
-              <div class="map-note"><span class="note-pin">✦</span> Clique sur un logement pour voir sa fiche</div>
-              <div class="map-attribution">Frontières : Natural Earth · Géocodage : © OpenStreetMap</div>
-            </div>
-            <div class="map-bottom">
-              <span class="map-hint"><span class="drag-icon">↔</span> Fais glisser pour explorer</span>
-              <div class="map-legend"><span><i class="legend-dot legend-pink"></i> Favori</span><span><i class="legend-dot legend-blue"></i> À suivre</span></div>
-            </div>
-          </section>
-
           <aside class="details-panel panel" id="details-panel">
             <div class="detail-topline">
-              <div class="section-kicker">TA PROCHAINE PÉPITE</div>
-              <span class="detail-live"><i></i> À ton rythme</span>
+              <div class="section-kicker">DÉTAILS</div>
             </div>
             <div id="detail-content" class="detail-content"></div>
-            <div class="privacy-note">
-              <span class="privacy-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3" /></svg>
-              </span>
-              <p><strong>Tes données restent à toi.</strong><br />Tes logements sont sauvegardés dans ce navigateur, pas sur un serveur.</p>
-            </div>
           </aside>
         </section>
+
+        <section class="calendar-section panel" id="calendrier" aria-labelledby="calendar-title">
+          <div class="calendar-heading">
+            <div>
+              <h2 id="calendar-title">Calendrier</h2>
+              <p class="calendar-intro">Un petit pas à la fois, le grand jour approche.</p>
+            </div>
+            <div class="calendar-heading-tools">
+              <label class="target-date-field">Ma date rêvée
+                <input id="target-date" type="date" value="2027-04-01" aria-label="Choisir ma date cible de déménagement" />
+              </label>
+              <div class="calendar-toolbar" aria-label="Partager et exporter le calendrier">
+                <button type="button" class="calendar-tool-button" id="calendar-export-button" aria-label="Télécharger le calendrier au format ICS" title="Télécharger le calendrier .ics">
+                  <svg class="calendar-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2.5" /><path d="M7.5 3v4M16.5 3v4M3.5 9.5h17M8 13h3m-3 4h3m3-4h3" /></svg>
+                  Exporter .ics
+                </button>
+                <a class="calendar-tool-button google-calendar-link" id="google-calendar-target" href="https://calendar.google.com/calendar/render" target="_blank" rel="noopener noreferrer" aria-label="Ajouter le jour J dans Google Agenda" title="Ajouter le jour J à Google Agenda">
+                  <svg class="calendar-tool-icon brand-google-calendar" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.316 5.684H24v12.632h-5.684V5.684zM5.684 24h12.632v-5.684H5.684V24zM18.316 5.684V0H1.895A1.894 1.894 0 0 0 0 1.895v16.421h5.684V5.684h12.632zm-7.207 6.25v-.065c.272-.144.5-.349.687-.617s.279-.595.279-.982c0-.379-.099-.72-.3-1.025a2.05 2.05 0 0 0-.832-.714 2.703 2.703 0 0 0-1.197-.257c-.6 0-1.094.156-1.481.467-.386.311-.65.671-.793 1.078l1.085.452c.086-.249.224-.461.413-.633.189-.172.445-.257.767-.257.33 0 .602.088.816.264a.86.86 0 0 1 .322.703c0 .33-.12.589-.36.778-.24.19-.535.284-.886.284h-.567v1.085h.633c.407 0 .748.109 1.02.327.272.218.407.499.407.843 0 .336-.129.614-.387.832s-.565.327-.924.327c-.351 0-.651-.103-.897-.311-.248-.208-.422-.502-.521-.881l-1.096.452c.178.616.505 1.082.977 1.401.472.319.984.478 1.538.477a2.84 2.84 0 0 0 1.293-.291c.382-.193.684-.458.902-.794.218-.336.327-.72.327-1.149 0-.429-.115-.797-.344-1.105a2.067 2.067 0 0 0-.881-.689zm2.093-1.931l.602.913L15 10.045v5.744h1.187V8.446h-.827l-2.158 1.557zM22.105 0h-3.289v5.184H24V1.895A1.894 1.894 0 0 0 22.105 0zm-3.289 23.5l4.684-4.684h-4.684V23.5zM0 22.105C0 23.152.848 24 1.895 24h3.289v-5.184H0v3.289z" /></svg>
+                  Jour J · Google
+                </a>
+                <details class="calendar-share-menu" id="calendar-share-menu">
+                  <summary class="calendar-tool-button" aria-label="Partager une version confidentielle de mon avancée">
+                    <svg class="calendar-tool-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="m8.7 10.6 6.6-4.2m-6.6 7 6.6 4.1" /></svg>
+                    Partager
+                  </summary>
+                  <div class="calendar-share-popover" role="group" aria-label="Choisir où partager">
+                    <label class="share-listing-field">Annonce à inclure
+                      <select id="share-listing-selector"><option value="">Aucune annonce</option></select>
+                    </label>
+                    <label class="share-address-toggle"><input id="share-include-address" type="checkbox" /> Ajouter l’adresse complète à la carte</label>
+                    <p class="share-card-privacy-note">La fiche inclura les étapes, les préparatifs et une annonce. L’adresse exacte est facultative.</p>
+                    <button type="button" class="share-card-preview-button" data-calendar-share="preview">Prévisualiser la fiche complète</button>
+                  </div>
+                </details>
+              </div>
+              <p class="calendar-export-note">Le fichier .ics s’importe dans Calendrier sur Mac ou Google Agenda.</p>
+              <p id="calendar-share-status" class="calendar-share-status" role="status" aria-live="polite"></p>
+            </div>
+          </div>
+
+          <div class="calendar-overview">
+            <div class="countdown-card countdown-main countdown-live-card">
+              <div class="countdown-clock-art" aria-hidden="true">
+                <svg viewBox="0 0 120 120">
+                  <defs>
+                    <linearGradient id="countdown-ring-gradient" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stop-color="#8f71d1" />
+                      <stop offset="1" stop-color="#ed91aa" />
+                    </linearGradient>
+                  </defs>
+                  <circle class="countdown-ring-track" cx="60" cy="60" r="48" />
+                  <circle class="countdown-ring-progress" id="countdown-second-ring" cx="60" cy="60" r="48" />
+                  <path class="countdown-home-icon" d="m43 58 17-14 17 14v19H65V65h-10v12H43z" />
+                  <path class="countdown-orbit-spark" d="m88 29 1.8 4.2L94 35l-4.2 1.8L88 41l-1.8-4.2L82 35l4.2-1.8z" />
+                </svg>
+              </div>
+              <div class="countdown-main-copy">
+                <span class="countdown-label">Jusqu’au jour J</span>
+                <div class="countdown-digits" aria-label="Temps restant jusqu’au début de la date cible">
+                  <span class="countdown-unit"><strong id="countdown-live-days">0</strong><small>jours</small></span>
+                  <span class="countdown-unit"><strong id="countdown-live-hours">00</strong><small>heures</small></span>
+                  <span class="countdown-unit"><strong id="countdown-live-minutes">00</strong><small>minutes</small></span>
+                  <span class="countdown-unit"><strong id="countdown-live-seconds">00</strong><small>secondes</small></span>
+                </div>
+                <p id="countdown-message" aria-live="off"></p>
+              </div>
+            </div>
+            <div class="countdown-card"><strong id="countdown-months">0</strong><span>mois</span></div>
+            <div class="countdown-card"><strong id="countdown-weeks">0</strong><span>semaines</span></div>
+            <div class="countdown-card"><strong id="countdown-days">0</strong><span>jours</span></div>
+          </div>
+          <div class="calendar-content">
+            <section class="timeline-column" aria-labelledby="timeline-title">
+              <div class="subsection-heading"><h3 id="timeline-title">Étapes</h3></div>
+              <div class="event-timeline" id="event-timeline" aria-live="polite"></div>
+              <form class="calendar-form" id="event-form">
+                <label>Une nouvelle étape
+                  <input name="title" type="text" maxlength="100" placeholder="Ex. Visite du petit nid à Lyon" required />
+                </label>
+                <div class="calendar-form-row">
+                  <label>Le jour
+                    <input name="date" type="date" required />
+                  </label>
+                  <label>On note quoi ?
+                    <select name="kind">
+                      <option value="milestone">Un jalon</option>
+                      <option value="visit">Une visite</option>
+                      <option value="followup">Une relance</option>
+                    </select>
+                  </label>
+                </div>
+                <label>Un détail à garder en tête <span class="optional-label">facultatif</span>
+                  <textarea name="notes" rows="2" maxlength="500" placeholder="Questions pour la visite, personne à rappeler, pièce à préparer…"></textarea>
+                </label>
+                <label>Pour quel logement ? <span class="optional-label">facultatif</span>
+                  <select name="listingId" id="event-listing"><option value="">Pas de logement associé</option></select>
+                </label>
+                <button class="calendar-submit" type="submit">Ajouter à mon calendrier <span aria-hidden="true">＋</span></button>
+                <p class="calendar-error" id="calendar-error" role="alert"></p>
+              </form>
+            </section>
+
+            <section class="checklist-column" aria-labelledby="checklist-title">
+              <div class="subsection-heading">
+                <div><h3 id="checklist-title">Préparation</h3></div>
+                <div class="checklist-progress-wrap">
+                  <span class="checklist-progress" id="checklist-progress">0 / 0</span>
+                  <div class="checklist-progress-track" id="checklist-progress-track" role="progressbar" aria-label="Progression des préparatifs" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0">
+                    <span id="checklist-progress-fill"></span>
+                  </div>
+                </div>
+              </div>
+              <p class="checklist-encouragement" id="checklist-encouragement"></p>
+              <div class="checklist" id="checklist"></div>
+              <form class="task-form" id="task-form">
+                <label class="visually-hidden" for="new-task">Ajouter une chose à préparer</label>
+                <input id="new-task" name="title" type="text" maxlength="100" placeholder="Une autre chose à préparer…" required />
+                <button type="submit" aria-label="Ajouter à la liste">＋</button>
+              </form>
+            </section>
+          </div>
+        </section>
+
       </main>
-      <footer class="app-footer"><span>Fait pour trouver un endroit où l’on se sent chez soi.</span><span>NidAtlas <i>✳</i> 2026</span></footer>
+      <footer class="app-footer">
+        <div class="footer-main">
+          <div class="footer-greeting"><span class="footer-sparkle" aria-hidden="true">✦</span> De partout et d’ailleurs, en route vers ton prochain nid.</div>
+        </div>
+        <button class="footer-details-button" type="button" data-open-technical aria-haspopup="dialog" aria-controls="technical-modal">
+          Les petites coulisses <span aria-hidden="true">✧</span>
+        </button>
+        <span class="footer-signoff">Nid’Ailleurs <i>✳</i> 2026</span>
+      </footer>
+      <button class="back-to-top" id="back-to-top" type="button" aria-label="Retour en haut de page" title="Retour en haut">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 14 7-7 7 7M12 7v13" /></svg>
+      </button>
     </div>
 
     <div class="modal-backdrop" id="listing-modal" aria-hidden="true">
@@ -172,18 +358,22 @@
           <div class="modal-heading-icon">
             <svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z" /></svg>
           </div>
-          <div><span class="section-kicker">UNE NOUVELLE PISTE ?</span><h2 id="modal-title">Ajouter un logement</h2></div>
+          <div><span class="section-kicker" id="modal-kicker">UNE NOUVELLE PISTE ?</span><h2 id="modal-title">Ajouter un logement</h2></div>
           <button class="modal-close" type="button" data-close-modal aria-label="Fermer">×</button>
         </div>
-        <p class="modal-description">Ajoute l’adresse de l’annonce : on la placera sur le globe pour toi.</p>
+        <p class="modal-description" id="modal-description">Ajoute l’adresse de l’annonce : on la placera sur le globe pour toi.</p>
         <form id="listing-form">
           <label class="field-label">Nom de l’annonce <span>*</span>
             <input name="title" type="text" placeholder="Ex. Appartement lumineux près du canal" required maxlength="100" />
           </label>
-          <label class="field-label">Adresse complète <span>*</span>
-            <input name="address" type="text" placeholder="N° et rue, code postal, ville, pays" required maxlength="220" autocomplete="street-address" />
-            <small>L’adresse est envoyée à OpenStreetMap pour trouver le point sur la carte.</small>
-          </label>
+          <div class="field-label address-field">
+            <label for="listing-address">Lieu de l’annonce <span>*</span></label>
+            <div class="address-autocomplete">
+              <input id="listing-address" name="address" type="text" placeholder="Ville, code postal ou adresse" required maxlength="220" autocomplete="off" aria-autocomplete="list" aria-controls="address-suggestions" aria-expanded="false" />
+              <div id="address-suggestions" class="address-suggestions" role="listbox" aria-label="Lieux correspondants" hidden></div>
+            </div>
+            <small id="address-status" role="status" aria-live="polite">Saisis un lieu, puis choisis le bon résultat pour confirmer le repère.</small>
+          </div>
           <div class="form-grid">
             <label class="field-label">Loyer mensuel
               <div class="input-with-suffix"><input name="rent" type="number" min="0" step="1" placeholder="850" /><span>€ / mois</span></div>
@@ -200,6 +390,21 @@
               <input name="url" type="url" placeholder="https://..." maxlength="500" />
             </label>
           </div>
+          <div class="field-label photo-link-field">
+            <label for="photo-url">Ajouter une photo par lien <span class="optional-label">facultatif</span></label>
+            <div class="photo-url-row">
+              <input id="photo-url" name="imageUrl" type="url" placeholder="Lien direct vers une image" maxlength="1000" />
+              <button type="button" class="secondary-button" id="add-photo-link-button">Ajouter</button>
+            </div>
+          </div>
+          <label class="field-label">Ajouter à la galerie depuis l’appareil
+            <input id="image-file" name="imageFile" type="file" accept="image/*" multiple />
+          </label>
+          <div class="photo-field-actions">
+            <span id="photo-status" role="status" aria-live="polite"></span>
+            <button type="button" class="secondary-button" id="clear-gallery-button" hidden>Vider la galerie</button>
+          </div>
+          <div class="photo-editor-gallery" id="photo-editor-gallery" aria-label="Photos de la fiche"></div>
           <label class="field-label">Quelques notes
             <textarea name="notes" rows="2" placeholder="Ce qui te plaît, questions à poser, date de visite…" maxlength="1200"></textarea>
           </label>
@@ -212,8 +417,105 @@
       </section>
     </div>
 
+    <div class="modal-backdrop technical-modal-backdrop" id="technical-modal" aria-hidden="true">
+      <section class="modal technical-modal" role="dialog" aria-modal="true" aria-labelledby="technical-title">
+        <div class="modal-heading">
+          <div class="technical-modal-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg>
+          </div>
+          <div><span class="section-kicker">LES PETITES COULISSES</span><h2 id="technical-title">Comment Nid’Ailleurs veille sur ton carnet</h2></div>
+          <button class="modal-close" type="button" data-close-technical aria-label="Fermer">×</button>
+        </div>
+        <p class="modal-description">Promis, rien de mystérieux : voici où vont tes infos et d’où vient le globe.</p>
+        <div class="technical-detail-list">
+          <section>
+            <h3>Ton carnet reste chez toi</h3>
+            <p>Tes logements, jalons, tâches, photos importées et préférences sont enregistrés dans le stockage local de ce navigateur. Ils ne sont pas synchronisés entre appareils. Le compte à rebours utilise l’heure locale de ton appareil et atteint zéro au début de la date choisie. Le fichier .ics contient les rendez-vous, leurs notes et les informations du logement associé (dont l’adresse et le lien) ainsi que les tâches de préparation : vérifie-le avant de l’importer dans un autre calendrier. La carte sociale réunit les étapes, la préparation et l’annonce choisie (photo, nom, ville, loyer et statut) ; l’adresse exacte n’y apparaît que si tu l’actives. Ces informations ne sont transmises à un réseau qu’après ton action de partage. Les photos importées sont réduites avant l’enregistrement ; les photos par lien restent hébergées par leur source. Un effacement des données du navigateur peut supprimer tes infos ; l’export JSON sauvegarde les logements et leurs images.</p>
+          </section>
+          <section>
+            <h3>Le globe et les adresses</h3>
+            <p>Le globe utilise globe.gl et Three.js ; ses frontières viennent de Natural Earth, chargés depuis des CDN publics. Le plan des rues charge à la demande les tuiles OpenStreetMap de la zone affichée : le service voit donc la zone consultée. Ses crédits restent visibles sur la carte et sa disponibilité dépend du service OpenStreetMap. Quand tu recherches un lieu, les termes saisis sont envoyés à OpenStreetMap Nominatim pour proposer des emplacements ; seul le résultat que tu choisis est enregistré. Les photos importées sont stockées sur cet appareil après réduction ; les liens d’image restent hébergés par leur source.</p>
+          </section>
+          <section>
+            <h3>Date cible</h3>
+            <p>Le 1er avril 2027 est un repère personnel inspiré de la fin usuelle de la trêve hivernale en France ; ce n’est pas une échéance applicable aux autres pays.</p>
+          </section>
+          <section>
+            <h3>Pas de collecte d’annonces, pas de rappels cachés</h3>
+            <p>Nid’Ailleurs ne scrape aucun portail et n’appelle aucune API d’annonces. Le calendrier n’envoie pas de notifications : il t’aide à garder tes étapes en tête quand tu reviens sur le site.</p>
+          </section>
+          <section>
+            <h3>Hébergement et crédits</h3>
+            <p>Le site est servi par Cloudflare Workers Static Assets. Merci à OpenStreetMap et Natural Earth pour leurs données géographiques, à Leaflet pour le plan des rues, à Simple Icons pour les icônes de marque (CC0 1.0), ainsi qu’aux projets open source qui font vivre le globe interactif. Les marques restent la propriété de leurs titulaires.</p>
+          </section>
+        </div>
+        <div class="modal-actions">
+          <button class="primary-button" type="button" data-close-technical>Retour à mon petit nid</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="modal-backdrop confirm-modal-backdrop" id="confirm-modal" aria-hidden="true">
+      <section class="confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+        <div class="confirm-sparkle" aria-hidden="true">✦</div>
+        <span class="section-kicker">UN PETIT COUP DE TRI</span>
+        <h2 id="confirm-title">On retire cette piste ?</h2>
+        <p id="confirm-message"></p>
+        <div class="confirm-actions">
+          <button type="button" class="secondary-button" id="confirm-cancel">La garder</button>
+          <button type="button" class="danger-button" id="confirm-accept">Supprimer la piste</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="modal-backdrop share-card-backdrop" id="share-card-modal" aria-hidden="true">
+      <section class="modal share-card-modal" role="dialog" aria-modal="true" aria-labelledby="share-card-title">
+        <div class="modal-heading">
+          <div class="share-card-heading-icon" aria-hidden="true">✦</div>
+          <div><span class="section-kicker">UNE CARTE À TON IMAGE</span><h2 id="share-card-title">Ton prochain nid, prêt à partager</h2></div>
+          <button class="modal-close" type="button" id="close-share-card" aria-label="Fermer">×</button>
+        </div>
+        <p class="modal-description">Voici l’aperçu avec tes étapes, tes préparatifs et l’annonce choisie. L’adresse exacte reste cachée sauf si tu l’as cochée dans les options.</p>
+        <div class="share-card-preview-frame">
+          <img id="share-card-preview" alt="Aperçu de la carte de partage Nid’Ailleurs" />
+        </div>
+        <p id="share-card-status" class="calendar-share-status" role="status" aria-live="polite"></p>
+        <div class="share-card-network-actions" role="group" aria-label="Partager la carte sur un réseau">
+          <button type="button" class="share-network-button" id="share-card-whatsapp">
+            <svg class="share-brand-icon share-whatsapp-icon" aria-hidden="true"><use href="#brand-whatsapp-icon" /></svg>
+            WhatsApp
+          </button>
+          <button type="button" class="share-network-button" id="share-card-facebook">
+            <svg class="share-brand-icon share-facebook-icon" aria-hidden="true"><use href="#brand-facebook-icon" /></svg>
+            Facebook
+          </button>
+          <button type="button" class="share-network-button" id="share-card-instagram">
+            <svg class="share-brand-icon share-instagram-icon" aria-hidden="true"><use href="#brand-instagram-icon" /></svg>
+            Instagram
+          </button>
+        </div>
+        <div class="modal-actions share-card-actions">
+          <button type="button" class="secondary-button" data-close-share-card>Retour</button>
+          <button type="button" class="secondary-button" id="download-share-card">Télécharger l’image</button>
+          <button type="button" class="primary-button" id="send-share-card">Partager la carte…</button>
+        </div>
+      </section>
+    </div>
+
+    <div id="site-tooltip" class="site-tooltip" role="tooltip" aria-hidden="true"></div>
+    <svg class="brand-icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="brand-whatsapp-icon" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" /></symbol>
+      <symbol id="brand-facebook-icon" viewBox="0 0 24 24"><path d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z" /></symbol>
+      <symbol id="brand-instagram-icon" viewBox="0 0 24 24"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></symbol>
+    </svg>
+
     <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
     <script src="https://unpkg.com/globe.gl"></script>
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
     <script src="app.js"></script>
   </body>
 </html>

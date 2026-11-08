@@ -1,6 +1,6 @@
-# NidAtlas
+# Nid’Ailleurs
 
-NidAtlas est un tableau de bord privé, en français, pour organiser une recherche de logement en France, en Europe et en Asie du Sud-Est.
+Nid’Ailleurs est un tableau de bord privé, en français, pour organiser une recherche de logement en France, en Europe et en Asie du Sud-Est.
 
 ## Lancer le site en local
 
@@ -10,17 +10,26 @@ Depuis la racine du dépôt, démarre un serveur HTTP :
 python3 -m http.server 4173 --directory public
 ```
 
-Puis ouvre `http://localhost:4173`.
+Puis ouvre `http://127.0.0.1:4173/#`.
 
 ## Fonctionnalités actuelles
 
-- Globe 3D interactif avec frontières des pays, raccourcis régionaux et marqueurs de logements.
-- Ajout manuel d’une annonce à partir de son titre et de son adresse complète ; l’adresse est géolocalisée à la demande par le service Nominatim d’OpenStreetMap.
+- Globe 3D, cartes en relief horizontale/inclinée et plan de rues OpenStreetMap avec contours, raccourcis régionaux, marqueurs et zoom au niveau des rues.
+- Aperçu des logements au survol des repères sur les trois modes de carte ; un clic ouvre leur fiche.
+- Ajout manuel d’une annonce avec suggestions de lieux à choisir pour confirmer précisément le repère, grâce à Nominatim d’OpenStreetMap.
 - Suivi du loyer, du lien de l’annonce, des notes, des favoris et du statut de candidature ou de visite.
+- Galerie de photos par logement : ajout par lien ou fichiers locaux, choix de la photo principale et suppression individuelle.
 - Recherche et filtres dans la liste personnelle, avec export d’une copie JSON.
-- Les données sont enregistrées dans le stockage local de ce navigateur. Elles ne sont pas synchronisées avec un serveur et peuvent être perdues si le stockage du navigateur est effacé ; pense à exporter une sauvegarde.
+- Calendrier personnel avec compte à rebours, date cible modifiable, frise des seules étapes, visites et relances réellement ajoutées, et association aux logements.
+- Checklist de préparation avec progression, export `.ics` détaillé pour Calendrier sur Mac ou Google Agenda, et carte PNG partageable regroupant étapes, préparatifs et aperçu d’une annonce.
+- Compte à rebours recalculé avec l’heure locale de l’appareil jusqu’au début de la date cible, navigation fixe et bouton de retour en haut.
+- Thème nuit violet ou clair, avec préférence mémorisée dans le navigateur.
+- Liste de préparation du déménagement personnalisable et six ambiances typographiques, réglables depuis le menu du header.
+- Les données du calendrier, des logements et le thème sont enregistrés dans le stockage local de ce navigateur. Ils ne sont pas synchronisés entre appareils et peuvent être perdus si le stockage est effacé ; pense à exporter une copie de tes logements.
 
-Le globe et les frontières sont chargés depuis des CDN publics. La recherche d’adresse transmet à Nominatim l’adresse saisie. L’application n’extrait pas les annonces des portails et n’est connectée à aucune API d’annonces.
+La date initiale du calendrier, le 1er avril 2027, est un repère personnel inspiré de la fin usuelle de la trêve hivernale en France. Elle peut être modifiée et ne constitue pas une échéance applicable aux autres pays. Le calendrier ne déclenche pas de notifications.
+
+Le globe et les frontières sont chargés depuis des CDN publics. La recherche de lieu transmet à Nominatim les termes saisis et n’enregistre un emplacement qu’après sélection d’un résultat. L’application n’extrait pas les annonces des portails et n’est connectée à aucune API d’annonces. Les détails de stockage et les crédits sont également accessibles dans le pied de page du site.
 
 ## Déploiement Cloudflare
 
@@ -30,4 +39,4 @@ Le site est servi par **Cloudflare Workers Static Assets**. Une fois Wrangler in
 npm run deploy
 ```
 
-La configuration Wrangler associe le Worker au sous-domaine `nidatlas.digitalblueskye.com`. Lors du déploiement, Cloudflare crée l’enregistrement DNS et le certificat TLS nécessaires. Aucune base de données ni commande de compilation n’est requise : le contenu du dossier `public/` est publié tel quel.
+La configuration Wrangler associe le Worker au sous-domaine `nidailleurs.digitalblueskye.com`. Lors du déploiement, Cloudflare crée l’enregistrement DNS et le certificat TLS nécessaires. Aucune base de données ni commande de compilation n’est requise : le contenu du dossier `public/` est publié tel quel.
