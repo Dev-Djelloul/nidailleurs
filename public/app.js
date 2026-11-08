@@ -1,5 +1,9 @@
 const STORAGE_KEY = "nidailleurs.listings.v1";
 const CALENDAR_STORAGE_KEY = "nidailleurs.calendar.v1";
+const PROFILE_STORAGE_KEY = "nidailleurs.profile.v1";
+const PRIVATE_DOCUMENT_DB = "nidailleurs-private-documents.v1";
+const PRIVATE_DOCUMENT_STORE = "documents";
+const PRIVATE_DOCUMENT_ID = "identity-document";
 const FONT_THEME_KEY = "nidailleurs.font-theme.v1";
 const COLOR_THEME_KEY = "nidailleurs.color-theme.v1";
 // Keep reading prior browser keys so the rename does not hide existing user data.
@@ -11,6 +15,8 @@ const LEGACY_STORAGE_KEYS = {
 };
 const FONT_THEMES = ["tender", "bubbly", "family", "cabin", "chic", "sunny"];
 const DEFAULT_TARGET_DATE = "2027-04-01";
+const CALENDAR_EVENTS_PREVIEW_COUNT = 4;
+const PREPARATION_TASKS_PREVIEW_COUNT = 6;
 const PUBLIC_SHARE_URL = "https://nidailleurs.digitalblueskye.com/";
 const FLAT_MAP_WIDTH = 1600;
 const FLAT_MAP_HEIGHT = 760;
@@ -37,6 +43,19 @@ const EVENT_KINDS = {
   visit: "Visite",
   followup: "Relance",
 };
+const PROFILE_PRESET_AVATARS = ["🌸", "🏡", "🌿", "☀️", "🐚", "✦"];
+const DEFAULT_PROFILE_TEMPLATES = [
+  {
+    id: "first-contact",
+    name: "Premier contact",
+    body: "Bonjour 😊 Je souhaitais avoir des informations sur {{annonce}} à {{ville}}. Le logement est-il toujours disponible ? Je prévois de déménager vers {{date}} et je dispose d’un garant. Je recherche un logement pour au moins six mois. Pourriez-vous m’indiquer combien de personnes y vivent, si les transports en commun sont proches et quelles sont les règles de vie en colocation ? Merci beaucoup pour vos réponses. Bien cordialement,\n{{prenom}}",
+  },
+  {
+    id: "friendly-follow-up",
+    name: "Petite relance",
+    body: "Bonjour 😊 Je me permets de revenir vers vous au sujet de {{annonce}} à {{ville}}. Le logement est-il toujours disponible ? Je serais ravi d’échanger avec vous et de convenir d’une visite. Merci beaucoup et belle journée !\n{{prenom}}",
+  },
+];
 const STATUS = {
   saved: "À contacter",
   application: "Candidature envoyée",
@@ -102,10 +121,12 @@ const elements = {
   countdownLiveSeconds: document.querySelector("#countdown-live-seconds"),
   countdownSecondRing: document.querySelector("#countdown-second-ring"),
   eventTimeline: document.querySelector("#event-timeline"),
+  eventTimelineToggle: document.querySelector("#event-list-toggle"),
   eventForm: document.querySelector("#event-form"),
   eventListing: document.querySelector("#event-listing"),
   calendarError: document.querySelector("#calendar-error"),
   checklist: document.querySelector("#checklist"),
+  checklistToggle: document.querySelector("#task-list-toggle"),
   checklistProgress: document.querySelector("#checklist-progress"),
   checklistProgressFill: document.querySelector("#checklist-progress-fill"),
   checklistProgressTrack: document.querySelector("#checklist-progress-track"),
@@ -126,10 +147,30 @@ const elements = {
   shareCardWhatsApp: document.querySelector("#share-card-whatsapp"),
   shareCardFacebook: document.querySelector("#share-card-facebook"),
   shareCardInstagram: document.querySelector("#share-card-instagram"),
+  profileButton: document.querySelector("#profile-button"),
+  profileModal: document.querySelector("#profile-modal"),
+  profileForm: document.querySelector("#profile-form"),
+  profileTemplates: document.querySelector("#profile-template-list"),
+  profileAddTemplate: document.querySelector("#add-profile-template"),
+  profileStatus: document.querySelector("#profile-status"),
+  profileAvatarPreview: document.querySelector("#profile-avatar-preview"),
+  profileAvatarChoices: document.querySelector("#profile-avatar-choices"),
+  profileAvatarFile: document.querySelector("#profile-avatar-file"),
+  profileAvatarStatus: document.querySelector("#profile-avatar-status"),
+  profileIdFile: document.querySelector("#profile-id-file"),
+  profileVaultPassphrase: document.querySelector("#profile-vault-passphrase"),
+  profileVaultConfirm: document.querySelector("#profile-vault-confirm"),
+  saveProfileId: document.querySelector("#save-profile-id"),
+  downloadProfileId: document.querySelector("#download-profile-id"),
+  deleteProfileId: document.querySelector("#delete-profile-id"),
+  profileIdStatus: document.querySelector("#profile-id-status"),
 };
 
 let listings = readListings();
 let calendar = readCalendar();
+let profile = readProfile();
+let profileDraftAvatar = null;
+let profileTrigger = null;
 let activeFilter = "all";
 let activeRegion = "all";
 let activeMapMode = "globe";
@@ -168,6 +209,8 @@ let lastRoadmapDate = "";
 let shareListingId = "";
 let shareCardBlob = null;
 let shareCardPreviewUrl = "";
+let calendarEventsExpanded = false;
+let preparationTasksExpanded = false;
 
 function readListings() {
   try {
@@ -175,6 +218,427 @@ function readListings() {
     return Array.isArray(stored) ? stored.filter(isValidListing) : [];
   } catch {
     return [];
+  }
+}
+
+function defaultProfile() {
+  return {
+    firstName: "",
+    lastName: "",
+    email: "",
+    phone: "",
+    socialLink: "",
+    avatar: { kind: "preset", value: "🌸" },
+    templates: DEFAULT_PROFILE_TEMPLATES.map((template) => ({ ...template })),
+  };
+}
+
+function readProfile() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(PROFILE_STORAGE_KEY) || "null");
+    const initial = defaultProfile();
+    if (!stored || typeof stored !== "object") return initial;
+    const templates = Array.isArray(stored.templates)
+      ? stored.templates.filter((template) => (
+        template && typeof template.id === "string" && typeof template.name === "string"
+        && typeof template.body === "string" && template.name.trim() && template.body.trim()
+      )).slice(0, 20).map((template) => ({
+        id: template.id.slice(0, 80),
+        name: template.name.slice(0, 60),
+        body: template.body.slice(0, 3000),
+      }))
+      : initial.templates;
+    const avatar = stored.avatar?.kind === "image"
+      && typeof stored.avatar.value === "string"
+      && stored.avatar.value.startsWith("data:image/")
+      && stored.avatar.value.length <= 250_000
+      ? { kind: "image", value: stored.avatar.value }
+      : PROFILE_PRESET_AVATARS.includes(stored.avatar?.value)
+        ? { kind: "preset", value: stored.avatar.value }
+        : initial.avatar;
+    return {
+      firstName: typeof stored.firstName === "string" ? stored.firstName.slice(0, 60) : initial.firstName,
+      lastName: typeof stored.lastName === "string" ? stored.lastName.slice(0, 80) : "",
+      email: typeof stored.email === "string" ? stored.email.slice(0, 160) : "",
+      phone: typeof stored.phone === "string" ? stored.phone.slice(0, 40) : "",
+      socialLink: typeof stored.socialLink === "string" ? stored.socialLink.slice(0, 300) : "",
+      avatar,
+      templates: templates.length ? templates : initial.templates,
+    };
+  } catch {
+    return defaultProfile();
+  }
+}
+
+function saveProfile() {
+  try {
+    localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
+    return true;
+  } catch {
+    elements.profileStatus.textContent = "Ton espace n’a pas pu être enregistré. Réduis la taille de ta photo ou libère un peu de place dans le navigateur.";
+    return false;
+  }
+}
+
+function renderAvatar(container, avatar) {
+  container.replaceChildren();
+  if (avatar?.kind === "image" && avatar.value) {
+    const image = document.createElement("img");
+    image.src = avatar.value;
+    image.alt = "";
+    container.append(image);
+  } else {
+    container.textContent = avatar?.value || "D";
+  }
+}
+
+function updateHeaderAvatar() {
+  renderAvatar(elements.profileButton, profile.avatar);
+  const label = profile.firstName ? `Mon espace personnel, profil de ${profile.firstName}` : "Ouvrir mon espace personnel";
+  elements.profileButton.setAttribute("aria-label", label);
+  elements.profileButton.title = label;
+}
+
+function renderProfileAvatarChoices() {
+  renderAvatar(elements.profileAvatarPreview, profileDraftAvatar || profile.avatar);
+  elements.profileAvatarChoices.querySelectorAll("[data-profile-avatar]").forEach((button) => {
+    const selected = profileDraftAvatar?.kind === "preset" && profileDraftAvatar.value === button.dataset.profileAvatar;
+    button.setAttribute("aria-pressed", String(selected));
+  });
+}
+
+function renderProfileTemplates(templates = profile.templates) {
+  elements.profileTemplates.innerHTML = templates.map((template) => `
+    <article class="profile-template-card" data-profile-template-id="${safeText(template.id)}">
+      <div class="profile-template-heading">
+        <label class="field-label">Nom du modèle
+          <input type="text" data-profile-template-name value="${safeText(template.name)}" maxlength="60" required />
+        </label>
+        <button type="button" class="profile-template-delete" data-profile-template-delete="${safeText(template.id)}" aria-label="Supprimer le modèle ${safeText(template.name)}" title="Supprimer ce modèle">×</button>
+      </div>
+      <label class="field-label">Ton message
+        <textarea data-profile-template-body rows="5" maxlength="3000" required>${safeText(template.body)}</textarea>
+      </label>
+    </article>
+  `).join("");
+}
+
+function collectProfileTemplates() {
+  return [...elements.profileTemplates.querySelectorAll(".profile-template-card")].map((card) => ({
+    id: card.dataset.profileTemplateId || crypto.randomUUID(),
+    name: card.querySelector("[data-profile-template-name]").value.trim(),
+    body: card.querySelector("[data-profile-template-body]").value.trim(),
+  }));
+}
+
+function openProfileModal() {
+  profileTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  profileDraftAvatar = { ...profile.avatar };
+  elements.profileForm.elements.firstName.value = profile.firstName;
+  elements.profileForm.elements.lastName.value = profile.lastName;
+  elements.profileForm.elements.email.value = profile.email;
+  elements.profileForm.elements.phone.value = profile.phone;
+  elements.profileForm.elements.socialLink.value = profile.socialLink;
+  elements.profileIdFile.value = "";
+  elements.profileVaultPassphrase.value = "";
+  elements.profileVaultConfirm.value = "";
+  elements.profileStatus.textContent = "";
+  elements.profileAvatarStatus.textContent = "";
+  renderProfileAvatarChoices();
+  renderProfileTemplates();
+  elements.profileModal.classList.add("open");
+  elements.profileModal.setAttribute("aria-hidden", "false");
+  refreshIdentityDocumentStatus();
+  window.setTimeout(() => elements.profileModal.querySelector("[data-close-profile]").focus(), 0);
+}
+
+function closeProfileModal() {
+  elements.profileModal.classList.remove("open");
+  elements.profileModal.setAttribute("aria-hidden", "true");
+  profileDraftAvatar = null;
+  if (profileTrigger?.isConnected) profileTrigger.focus();
+  profileTrigger = null;
+}
+
+function updateProfileFromForm(event) {
+  event.preventDefault();
+  if (!elements.profileForm.reportValidity()) return;
+  const templates = collectProfileTemplates();
+  if (!templates.length || templates.some((template) => !template.name || !template.body)) {
+    elements.profileStatus.textContent = "Garde au moins un modèle avec un nom et un message.";
+    return;
+  }
+  if (templates.length > 20) {
+    elements.profileStatus.textContent = "Tu peux garder jusqu’à 20 modèles de message.";
+    return;
+  }
+  const socialLink = elements.profileForm.elements.socialLink.value.trim();
+  if (socialLink && !safeHttpUrl(socialLink)) {
+    elements.profileStatus.textContent = "Vérifie le lien social : il doit commencer par http:// ou https://.";
+    return;
+  }
+  const previousProfile = profile;
+  profile = {
+    firstName: elements.profileForm.elements.firstName.value.trim(),
+    lastName: elements.profileForm.elements.lastName.value.trim(),
+    email: elements.profileForm.elements.email.value.trim(),
+    phone: elements.profileForm.elements.phone.value.trim(),
+    socialLink,
+    avatar: profileDraftAvatar || profile.avatar,
+    templates,
+  };
+  if (!saveProfile()) {
+    profile = previousProfile;
+    return;
+  }
+  updateHeaderAvatar();
+  renderAll();
+  elements.profileStatus.textContent = "Ton espace est enregistré sur cet appareil.";
+}
+
+async function prepareProfileAvatar(file) {
+  if (!file) return;
+  if (!file.type.startsWith("image/")) {
+    elements.profileAvatarStatus.textContent = "Choisis une image pour ton avatar.";
+    elements.profileAvatarFile.value = "";
+    return;
+  }
+  if (file.size > 10 * 1024 * 1024) {
+    elements.profileAvatarStatus.textContent = "La photo doit faire 10 Mo ou moins.";
+    elements.profileAvatarFile.value = "";
+    return;
+  }
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 320 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("L’image n’a pas pu être préparée.");
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const avatarImage = canvas.toDataURL("image/jpeg", 0.78);
+    if (avatarImage.length > 250_000) throw new Error("Cette photo est trop lourde. Essaie une image plus petite.");
+    profileDraftAvatar = { kind: "image", value: avatarImage };
+    renderProfileAvatarChoices();
+    elements.profileAvatarStatus.textContent = "Photo prête. Enregistre ton espace pour la garder.";
+  } catch (error) {
+    elements.profileAvatarStatus.textContent = error instanceof Error ? error.message : "Cette photo n’a pas pu être chargée.";
+  }
+}
+
+function openPrivateDocumentDatabase() {
+  if (!window.indexedDB) throw new Error("Le stockage local protégé n’est pas disponible dans ce navigateur.");
+  return new Promise((resolve, reject) => {
+    const request = window.indexedDB.open(PRIVATE_DOCUMENT_DB, 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(PRIVATE_DOCUMENT_STORE)) {
+        request.result.createObjectStore(PRIVATE_DOCUMENT_STORE, { keyPath: "id" });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(new Error("Le coffre local n’a pas pu être ouvert."));
+  });
+}
+
+async function readPrivateIdentityDocument() {
+  const database = await openPrivateDocumentDatabase();
+  try {
+    return await new Promise((resolve, reject) => {
+      const request = database.transaction(PRIVATE_DOCUMENT_STORE, "readonly")
+        .objectStore(PRIVATE_DOCUMENT_STORE)
+        .get(PRIVATE_DOCUMENT_ID);
+      request.onsuccess = () => resolve(request.result || null);
+      request.onerror = () => reject(new Error("Le document local n’a pas pu être lu."));
+    });
+  } finally {
+    database.close();
+  }
+}
+
+async function writePrivateIdentityDocument(record) {
+  const database = await openPrivateDocumentDatabase();
+  try {
+    await new Promise((resolve, reject) => {
+      const transaction = database.transaction(PRIVATE_DOCUMENT_STORE, "readwrite");
+      transaction.objectStore(PRIVATE_DOCUMENT_STORE).put(record);
+      transaction.oncomplete = resolve;
+      transaction.onerror = () => reject(new Error("Le document chiffré n’a pas pu être enregistré."));
+      transaction.onabort = () => reject(new Error("L’enregistrement du document a été interrompu."));
+    });
+  } finally {
+    database.close();
+  }
+}
+
+async function removePrivateIdentityDocument() {
+  const database = await openPrivateDocumentDatabase();
+  try {
+    await new Promise((resolve, reject) => {
+      const transaction = database.transaction(PRIVATE_DOCUMENT_STORE, "readwrite");
+      transaction.objectStore(PRIVATE_DOCUMENT_STORE).delete(PRIVATE_DOCUMENT_ID);
+      transaction.oncomplete = resolve;
+      transaction.onerror = () => reject(new Error("Le document n’a pas pu être supprimé."));
+      transaction.onabort = () => reject(new Error("La suppression du document a été interrompue."));
+    });
+  } finally {
+    database.close();
+  }
+}
+
+async function derivePrivateDocumentKey(passphrase, salt) {
+  if (!window.crypto?.subtle) throw new Error("Le chiffrement n’est pas disponible. Ouvre Nid’Ailleurs en HTTPS.");
+  const keyMaterial = await window.crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(passphrase),
+    "PBKDF2",
+    false,
+    ["deriveKey"],
+  );
+  return window.crypto.subtle.deriveKey(
+    { name: "PBKDF2", salt, iterations: 310_000, hash: "SHA-256" },
+    keyMaterial,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"],
+  );
+}
+
+async function refreshIdentityDocumentStatus() {
+  try {
+    const record = await readPrivateIdentityDocument();
+    const hasDocument = Boolean(record);
+    elements.downloadProfileId.hidden = !hasDocument;
+    elements.deleteProfileId.hidden = !hasDocument;
+    elements.saveProfileId.textContent = hasDocument ? "Chiffrer et remplacer" : "Chiffrer et enregistrer";
+    elements.profileIdStatus.textContent = hasDocument
+      ? `Un document chiffré est gardé sur cet appareil depuis le ${new Date(record.savedAt).toLocaleDateString("fr-FR")}.`
+      : "Aucun document enregistré. Il ne sera conservé qu’après chiffrement avec ton mot de passe.";
+  } catch (error) {
+    elements.profileIdStatus.textContent = error instanceof Error ? error.message : "Le coffre local n’a pas pu être consulté.";
+    elements.saveProfileId.disabled = true;
+  }
+}
+
+async function savePrivateIdentityDocument() {
+  const file = elements.profileIdFile.files?.[0];
+  const passphrase = elements.profileVaultPassphrase.value;
+  const confirmation = elements.profileVaultConfirm.value;
+  if (!file) {
+    elements.profileIdStatus.textContent = "Choisis d’abord une photo ou un PDF.";
+    return;
+  }
+  if (!file.size || file.size > 15 * 1024 * 1024) {
+    elements.profileIdStatus.textContent = "Le fichier doit faire 15 Mo ou moins.";
+    return;
+  }
+  if (file.type && file.type !== "application/pdf" && !file.type.startsWith("image/")) {
+    elements.profileIdStatus.textContent = "Choisis un PDF ou une photo pour le document.";
+    return;
+  }
+  if (passphrase.length < 12) {
+    elements.profileIdStatus.textContent = "Choisis un mot de passe local d’au moins 12 caractères.";
+    return;
+  }
+  if (passphrase !== confirmation) {
+    elements.profileIdStatus.textContent = "Les deux mots de passe ne correspondent pas.";
+    return;
+  }
+  try {
+    const existing = await readPrivateIdentityDocument();
+    if (existing) {
+      const confirmed = await requestConfirmation(
+        "La pièce d’identité chiffrée existante sera remplacée par ce nouveau fichier.",
+        "Remplacer le document ?",
+      );
+      if (!confirmed) return;
+    }
+    const salt = window.crypto.getRandomValues(new Uint8Array(16));
+    const iv = window.crypto.getRandomValues(new Uint8Array(12));
+    const key = await derivePrivateDocumentKey(passphrase, salt);
+    const ciphertext = await window.crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, await file.arrayBuffer());
+    await writePrivateIdentityDocument({
+      id: PRIVATE_DOCUMENT_ID,
+      version: 1,
+      salt,
+      iv,
+      ciphertext,
+      mimeType: file.type || "application/octet-stream",
+      savedAt: Date.now(),
+    });
+    elements.profileIdFile.value = "";
+    elements.profileVaultPassphrase.value = "";
+    elements.profileVaultConfirm.value = "";
+    await refreshIdentityDocumentStatus();
+    elements.profileIdStatus.textContent = "Pièce chiffrée et enregistrée sur cet appareil. Elle ne sera jamais jointe ou envoyée sans ton action.";
+  } catch (error) {
+    elements.profileIdStatus.textContent = error instanceof Error ? error.message : "Le document n’a pas pu être chiffré.";
+  } finally {
+    elements.profileVaultPassphrase.value = "";
+    elements.profileVaultConfirm.value = "";
+  }
+}
+
+async function downloadPrivateIdentityDocument() {
+  const passphrase = elements.profileVaultPassphrase.value;
+  if (!passphrase) {
+    elements.profileIdStatus.textContent = "Saisis ton mot de passe local pour déchiffrer le document.";
+    return;
+  }
+  try {
+    const record = await readPrivateIdentityDocument();
+    if (!record) {
+      elements.profileIdStatus.textContent = "Aucun document n’est enregistré.";
+      return;
+    }
+    const salt = record.salt instanceof Uint8Array ? record.salt : new Uint8Array(record.salt);
+    const iv = record.iv instanceof Uint8Array ? record.iv : new Uint8Array(record.iv);
+    const key = await derivePrivateDocumentKey(passphrase, salt);
+    const plaintext = await window.crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, record.ciphertext);
+    const mimeType = record.mimeType || "application/octet-stream";
+    const extension = {
+      "application/pdf": "pdf",
+      "image/jpeg": "jpg",
+      "image/png": "png",
+      "image/webp": "webp",
+      "image/gif": "gif",
+      "image/heic": "heic",
+      "image/heif": "heic",
+    }[mimeType] || "bin";
+    const downloadUrl = URL.createObjectURL(new Blob([plaintext], { type: mimeType }));
+    const link = document.createElement("a");
+    link.href = downloadUrl;
+    link.download = `ma-piece-identite.${extension}`;
+    link.hidden = true;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+    elements.profileIdStatus.textContent = "Document déchiffré et téléchargé. Ajoute-le toi-même uniquement si tu le souhaites.";
+  } catch (error) {
+    elements.profileIdStatus.textContent = error instanceof DOMException && error.name === "OperationError"
+      ? "Mot de passe incorrect ou document illisible."
+      : error instanceof Error ? error.message : "Le document n’a pas pu être déchiffré.";
+  } finally {
+    elements.profileVaultPassphrase.value = "";
+  }
+}
+
+async function deletePrivateIdentityDocument() {
+  const confirmed = await requestConfirmation(
+    "La pièce d’identité chiffrée sera supprimée de ce navigateur. Cette action est irréversible.",
+    "Supprimer le document ?",
+  );
+  if (!confirmed) return;
+  try {
+    await removePrivateIdentityDocument();
+    elements.profileIdStatus.textContent = "Le document chiffré a été supprimé de cet appareil.";
+    elements.profileVaultPassphrase.value = "";
+    elements.profileVaultConfirm.value = "";
+    await refreshIdentityDocumentStatus();
+  } catch (error) {
+    elements.profileIdStatus.textContent = error instanceof Error ? error.message : "Le document n’a pas pu être supprimé.";
   }
 }
 
@@ -598,6 +1062,10 @@ function renderDetail() {
         </button>
       `).join("")}
     </div>` : "";
+  const messageTemplates = profile.templates.map((template) => `
+    <option value="${safeText(template.id)}">${safeText(template.name)}</option>
+  `).join("");
+  const initialMessage = profile.templates[0] ? fillMessageTemplate(profile.templates[0].body, listing) : "";
   elements.detail.innerHTML = `
     <div class="detail-full">
       <div class="detail-photo ${imageSource ? "has-image" : ""}">${photoMarkup}${photoPlaceholder}</div>
@@ -616,7 +1084,32 @@ function renderDetail() {
       </div>
       ${listing.notes ? `<p class="detail-notes">${safeText(listing.notes)}</p>` : ""}
       <a class="detail-link ${listing.url ? "" : "disabled"}" ${listing.url ? `href="${safeText(listing.url)}" target="_blank" rel="noopener noreferrer"` : "aria-disabled=\"true\""}>${listing.url ? "Ouvrir l’annonce ↗" : "Aucun lien ajouté"}</a>
+      <div class="listing-message-tools">
+        <label for="listing-message-template">Un petit mot à préparer</label>
+        <div class="listing-message-actions">
+          <select id="listing-message-template" aria-label="Choisir un modèle de message">${messageTemplates}</select>
+          <button type="button" class="secondary-button" data-copy-listing-message="${safeText(listing.id)}">Copier le message</button>
+        </div>
+        <textarea class="listing-message-preview" data-message-preview rows="5" aria-label="Relire ou modifier le message préparé">${safeText(initialMessage)}</textarea>
+        <p class="listing-message-status" id="listing-message-status" role="status" aria-live="polite"></p>
+      </div>
     </div>`;
+}
+
+function fillMessageTemplate(template, listing) {
+  const values = {
+    prenom: profile.firstName,
+    nom: profile.lastName,
+    email: profile.email,
+    telephone: profile.phone,
+    social: safeHttpUrl(profile.socialLink),
+    date: formatCalendarDate(calendar.targetDate),
+    annonce: listing.title,
+    ville: [listing.city, listing.country].filter(Boolean).join(", "),
+    loyer: Number(listing.rent) > 0 ? formatPrice(listing.rent, listing.currency) : "",
+    lien: safeHttpUrl(listing.url),
+  };
+  return String(template || "").replace(/\{\{\s*([a-z]+)\s*\}\}/gi, (_match, key) => values[key.toLowerCase()] || "");
 }
 
 function renderAll() {
@@ -656,6 +1149,8 @@ function renderEventTimeline() {
   const today = todayISO();
   const events = [...calendar.events].sort((a, b) => a.date.localeCompare(b.date));
   if (!events.length) {
+    calendarEventsExpanded = false;
+    elements.eventTimelineToggle.hidden = true;
     elements.eventTimeline.innerHTML = `
       <div class="timeline-empty">
         <span aria-hidden="true">✦</span>
@@ -664,8 +1159,14 @@ function renderEventTimeline() {
       </div>`;
     return;
   }
+  const hiddenEventCount = Math.max(0, events.length - CALENDAR_EVENTS_PREVIEW_COUNT);
+  elements.eventTimelineToggle.hidden = hiddenEventCount === 0;
+  elements.eventTimelineToggle.textContent = calendarEventsExpanded
+    ? "Réduire la frise"
+    : `Afficher les ${hiddenEventCount} autres étapes`;
+  elements.eventTimelineToggle.setAttribute("aria-expanded", String(calendarEventsExpanded));
   elements.eventTimeline.innerHTML = `
-    <ol class="suggested-list calendar-event-timeline">${events.map((event) => {
+    <ol class="suggested-list calendar-event-timeline">${events.map((event, index) => {
       const listing = listings.find((item) => item.id === event.listingId);
       const eventDate = event.date === today ? "Aujourd’hui" : event.date < today ? `Passé · ${formatCalendarDate(event.date)}` : formatCalendarDate(event.date);
       const listingDetails = listing
@@ -678,7 +1179,7 @@ function renderEventTimeline() {
         location: listing?.address || "",
       });
       return `
-        <li class="calendar-timeline-event ${event.done ? "done" : ""}" data-event-id="${safeText(event.id)}" data-event-kind="${safeText(event.kind)}" data-event-date="${safeText(event.date)}">
+        <li class="calendar-timeline-event ${event.done ? "done" : ""}" data-event-id="${safeText(event.id)}" data-event-kind="${safeText(event.kind)}" data-event-date="${safeText(event.date)}" ${!calendarEventsExpanded && index >= CALENDAR_EVENTS_PREVIEW_COUNT ? "hidden" : ""}>
           <span class="timeline-dot timeline-dot-${safeText(event.kind)}" aria-hidden="true"></span>
           <div class="calendar-timeline-copy">
             <span class="suggested-date">${eventDate} · ${EVENT_KINDS[event.kind]}</span>
@@ -714,11 +1215,19 @@ function renderChecklist() {
         ? "Chaque petite case te rapproche de ton prochain nid."
         : "À ton rythme, chaque petit pas compte.";
   if (!calendar.tasks.length) {
+    preparationTasksExpanded = false;
+    elements.checklistToggle.hidden = true;
     elements.checklist.innerHTML = "";
     return;
   }
-  elements.checklist.innerHTML = calendar.tasks.map((task) => `
-    <label class="checklist-item ${task.done ? "done" : ""}">
+  const hiddenTaskCount = Math.max(0, taskCount - PREPARATION_TASKS_PREVIEW_COUNT);
+  elements.checklistToggle.hidden = hiddenTaskCount === 0;
+  elements.checklistToggle.textContent = preparationTasksExpanded
+    ? "Réduire la liste"
+    : `Afficher les ${hiddenTaskCount} autres préparatifs`;
+  elements.checklistToggle.setAttribute("aria-expanded", String(preparationTasksExpanded));
+  elements.checklist.innerHTML = calendar.tasks.map((task, index) => `
+    <label class="checklist-item ${task.done ? "done" : ""}" ${!preparationTasksExpanded && index >= PREPARATION_TASKS_PREVIEW_COUNT ? "hidden" : ""}>
       <input type="checkbox" data-task-toggle="${safeText(task.id)}" ${task.done ? "checked" : ""} />
       <span class="checkmark" aria-hidden="true"></span>
       <span>${safeText(task.title)}</span>
@@ -1681,6 +2190,18 @@ function handleListClick(event) {
 }
 
 function handleDetailChange(event) {
+  const templateSelect = event.target.closest("#listing-message-template");
+  if (templateSelect) {
+    const listing = listings.find((item) => item.id === selectedId);
+    const template = profile.templates.find((item) => item.id === templateSelect.value);
+    const preview = elements.detail.querySelector("[data-message-preview]");
+    const status = elements.detail.querySelector("#listing-message-status");
+    if (listing && template && preview) {
+      preview.value = fillMessageTemplate(template.body, listing);
+      if (status) status.textContent = "Modèle prêt à relire. Aucun message n’est envoyé automatiquement.";
+    }
+    return;
+  }
   const select = event.target.closest("[data-status-id]");
   if (!select) return;
   const listing = listings.find((item) => item.id === select.dataset.statusId);
@@ -1691,6 +2212,25 @@ function handleDetailChange(event) {
 }
 
 async function handleDetailClick(event) {
+  const copyMessageButton = event.target.closest("[data-copy-listing-message]");
+  if (copyMessageButton) {
+    const listing = listings.find((item) => item.id === copyMessageButton.dataset.copyListingMessage);
+    const status = elements.detail.querySelector("#listing-message-status");
+    const preview = elements.detail.querySelector("[data-message-preview]");
+    if (!listing || !status || !preview) return;
+    const message = preview.value.trim();
+    if (!message) {
+      status.textContent = "Ajoute un petit mot avant de le copier.";
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(message);
+      status.textContent = "Ton message relu est copié. Colle-le dans la conversation de l’annonce quand tu es prêt.";
+    } catch {
+      status.textContent = `La copie n’est pas disponible ici. Voici ton message à copier :\n${message}`;
+    }
+    return;
+  }
   const galleryButton = event.target.closest("[data-gallery-photo-index]");
   if (galleryButton) {
     const listing = listings.find((item) => item.id === selectedId);
@@ -2214,16 +2754,31 @@ async function handleShareCardChannel(channel) {
     elements.shareCardStatus.textContent = "Prévisualise d’abord la carte pour la préparer.";
     return;
   }
+  const file = new File([shareCardBlob], "nidailleurs-carte-a-partager.png", { type: "image/png" });
+  if (channel === "instagram" && navigator.share && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({
+        files: [file],
+        title: "Mon prochain chez-moi",
+        text: `${calendarShareText()}\n${PUBLIC_SHARE_URL}`,
+      });
+      const channelName = channel === "whatsapp" ? "WhatsApp" : channel === "facebook" ? "Facebook" : "Instagram";
+      elements.shareCardStatus.textContent = `La fiche image et son message sont prêts. Choisis ${channelName} dans la feuille de partage pour les envoyer ensemble.`;
+      return;
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+    }
+  }
   if (channel === "whatsapp") {
     downloadShareCard();
     openShareUrl(`https://wa.me/?text=${encodeURIComponent(`${calendarShareText()}\n${PUBLIC_SHARE_URL}`)}`);
-    elements.shareCardStatus.textContent = "La carte est téléchargée et le message WhatsApp est prêt. Ajoute l’image en pièce jointe.";
+    elements.shareCardStatus.textContent = "WhatsApp s’ouvre directement avec ton message. Ajoute la fiche téléchargée à la conversation pour afficher son image.";
     return;
   }
   if (channel === "facebook") {
     downloadShareCard();
     openShareUrl(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(PUBLIC_SHARE_URL)}&quote=${encodeURIComponent(calendarShareText())}`);
-    elements.shareCardStatus.textContent = "La carte est téléchargée. Ajoute-la à ta publication Facebook pour afficher toute la fiche.";
+    elements.shareCardStatus.textContent = "Facebook s’ouvre directement avec ton texte. Ajoute la fiche téléchargée à ta publication pour afficher son image.";
     return;
   }
   if (channel === "instagram") {
@@ -2587,6 +3142,14 @@ elements.checklist.addEventListener("click", (event) => {
   saveCalendar();
   renderCalendar();
 });
+elements.eventTimelineToggle.addEventListener("click", () => {
+  calendarEventsExpanded = !calendarEventsExpanded;
+  renderEventTimeline();
+});
+elements.checklistToggle.addEventListener("click", () => {
+  preparationTasksExpanded = !preparationTasksExpanded;
+  renderChecklist();
+});
 elements.taskForm.addEventListener("submit", (event) => {
   event.preventDefault();
   const input = elements.taskForm.elements.title;
@@ -2597,6 +3160,65 @@ elements.taskForm.addEventListener("submit", (event) => {
   elements.taskForm.reset();
   renderCalendar();
   input.focus();
+});
+elements.profileButton.addEventListener("click", openProfileModal);
+elements.profileModal.addEventListener("click", (event) => {
+  if (event.target === elements.profileModal) closeProfileModal();
+});
+elements.profileModal.querySelectorAll("[data-close-profile]").forEach((button) => {
+  button.addEventListener("click", closeProfileModal);
+});
+elements.profileForm.addEventListener("submit", updateProfileFromForm);
+elements.profileAvatarChoices.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-profile-avatar]");
+  if (!button) return;
+  profileDraftAvatar = { kind: "preset", value: button.dataset.profileAvatar };
+  elements.profileAvatarFile.value = "";
+  elements.profileAvatarStatus.textContent = "Avatar choisi. Enregistre ton espace pour le garder.";
+  renderProfileAvatarChoices();
+});
+elements.profileAvatarFile.addEventListener("change", () => prepareProfileAvatar(elements.profileAvatarFile.files?.[0]));
+elements.profileAddTemplate.addEventListener("click", () => {
+  const templates = collectProfileTemplates();
+  if (templates.length >= 20) {
+    elements.profileStatus.textContent = "Tu peux garder jusqu’à 20 modèles de message.";
+    return;
+  }
+  templates.push({
+    id: crypto.randomUUID(),
+    name: "Nouveau modèle",
+    body: "Bonjour {{prenom}},\n\n",
+  });
+  renderProfileTemplates(templates);
+  elements.profileTemplates.querySelector(".profile-template-card:last-child [data-profile-template-name]").focus();
+});
+elements.profileTemplates.addEventListener("click", async (event) => {
+  const deleteButton = event.target.closest("[data-profile-template-delete]");
+  if (!deleteButton) return;
+  const templates = collectProfileTemplates();
+  if (templates.length <= 1) {
+    elements.profileStatus.textContent = "Garde au moins un modèle pour préparer tes messages.";
+    return;
+  }
+  const template = templates.find((item) => item.id === deleteButton.dataset.profileTemplateDelete);
+  if (!template) return;
+  const confirmed = await requestConfirmation(`Le modèle « ${template.name} » sera supprimé de ton espace.`, "On retire ce modèle ?");
+  if (!confirmed) return;
+  renderProfileTemplates(templates.filter((item) => item.id !== template.id));
+});
+elements.profileIdFile.addEventListener("change", () => {
+  const file = elements.profileIdFile.files?.[0];
+  elements.saveProfileId.disabled = !file || file.size > 15 * 1024 * 1024;
+  if (!file) return;
+  elements.profileIdStatus.textContent = file.size > 15 * 1024 * 1024
+    ? "Le fichier doit faire 15 Mo ou moins."
+    : `${file.name} est prêt à être chiffré sur cet appareil.`;
+});
+elements.saveProfileId.addEventListener("click", savePrivateIdentityDocument);
+elements.downloadProfileId.addEventListener("click", downloadPrivateIdentityDocument);
+elements.deleteProfileId.addEventListener("click", deletePrivateIdentityDocument);
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closeProfileModal();
 });
 document.querySelectorAll("[data-font-theme]").forEach((button) => button.addEventListener("click", () => {
   const theme = button.dataset.fontTheme;
@@ -2617,6 +3239,7 @@ window.addEventListener("resize", () => {
   renderFlatMapMarkers();
 });
 
+updateHeaderAvatar();
 renderAll();
 renderCalendar();
 loadColorTheme();

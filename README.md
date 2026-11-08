@@ -20,12 +20,14 @@ Puis ouvre `http://127.0.0.1:4173/#`.
 - Suivi du loyer, du lien de l’annonce, des notes, des favoris et du statut de candidature ou de visite.
 - Galerie de photos par logement : ajout par lien ou fichiers locaux, choix de la photo principale et suppression individuelle.
 - Recherche et filtres dans la liste personnelle, avec export d’une copie JSON.
-- Calendrier personnel avec compte à rebours, date cible modifiable, frise des seules étapes, visites et relances réellement ajoutées, et association aux logements.
-- Checklist de préparation avec progression, export `.ics` détaillé pour Calendrier sur Mac ou Google Agenda, et carte PNG partageable regroupant étapes, préparatifs et aperçu d’une annonce.
+- Calendrier personnel avec compte à rebours, date cible modifiable, frise des seules étapes, visites et relances réellement ajoutées, et association aux logements. Les longues listes d’étapes et de préparatifs peuvent être dépliées ou repliées.
+- Checklist de préparation avec progression, export `.ics` détaillé pour Calendrier sur Mac ou Google Agenda, et carte PNG partageable regroupant étapes, préparatifs et aperçu d’une annonce. WhatsApp et Facebook s’ouvrent directement avec le texte ; l’image téléchargée est à joindre à la conversation ou publication. Le bouton de partage général peut transmettre l’image via la feuille de partage des appareils compatibles.
 - Compte à rebours recalculé avec l’heure locale de l’appareil jusqu’au début de la date cible, navigation fixe et bouton de retour en haut.
 - Thème nuit violet ou clair, avec préférence mémorisée dans le navigateur.
+- Espace personnel avec avatar, coordonnées facultatives et modèles de messages préremplis à copier puis relire pour chaque annonce.
+- Pièce d’identité conservée séparément dans IndexedDB, chiffrée localement avec un mot de passe non enregistré ; elle n’est ni exportée ni envoyée automatiquement.
 - Liste de préparation du déménagement personnalisable et six ambiances typographiques, réglables depuis le menu du header.
-- Les données du calendrier, des logements et le thème sont enregistrés dans le stockage local de ce navigateur. Ils ne sont pas synchronisés entre appareils et peuvent être perdus si le stockage est effacé ; pense à exporter une copie de tes logements.
+- Les données du calendrier, des logements, du profil et le thème sont enregistrés dans le stockage local de ce navigateur. Ils ne sont pas synchronisés entre appareils et peuvent être perdus si le stockage est effacé ; pense à exporter une copie de tes logements. Le document d’identité chiffré n’est pas inclus dans cet export.
 
 La date initiale du calendrier, le 1er avril 2027, est un repère personnel inspiré de la fin usuelle de la trêve hivernale en France. Elle peut être modifiée et ne constitue pas une échéance applicable aux autres pays. Le calendrier ne déclenche pas de notifications.
 

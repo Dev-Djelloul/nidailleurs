@@ -67,7 +67,7 @@
           </button>
           <span class="theme-status" id="theme-status" role="status" aria-live="polite"></span>
           <span class="private-badge"><span></span> Espace privé</span>
-          <button class="avatar" type="button" aria-label="Mon espace, profil de D" title="Mon espace">D</button>
+          <button class="avatar" id="profile-button" type="button" aria-label="Ouvrir mon espace personnel" aria-haspopup="dialog" aria-controls="profile-modal" title="Mon espace personnel">D</button>
         </div>
       </header>
 
@@ -289,6 +289,7 @@
             <section class="timeline-column" aria-labelledby="timeline-title">
               <div class="subsection-heading"><h3 id="timeline-title">Étapes</h3></div>
               <div class="event-timeline" id="event-timeline" aria-live="polite"></div>
+              <button type="button" class="calendar-list-toggle" id="event-list-toggle" aria-expanded="false" hidden></button>
               <form class="calendar-form" id="event-form">
                 <label>Une nouvelle étape
                   <input name="title" type="text" maxlength="100" placeholder="Ex. Visite du petit nid à Lyon" required />
@@ -328,6 +329,7 @@
               </div>
               <p class="checklist-encouragement" id="checklist-encouragement"></p>
               <div class="checklist" id="checklist"></div>
+              <button type="button" class="calendar-list-toggle" id="task-list-toggle" aria-expanded="false" hidden></button>
               <form class="task-form" id="task-form">
                 <label class="visually-hidden" for="new-task">Ajouter une chose à préparer</label>
                 <input id="new-task" name="title" type="text" maxlength="100" placeholder="Une autre chose à préparer…" required />
@@ -417,6 +419,96 @@
       </section>
     </div>
 
+    <div class="modal-backdrop profile-modal-backdrop" id="profile-modal" aria-hidden="true">
+      <section class="modal personal-modal" role="dialog" aria-modal="true" aria-labelledby="profile-title">
+        <div class="modal-heading">
+          <div class="profile-modal-avatar" id="profile-avatar-preview" aria-hidden="true">🌸</div>
+          <div><span class="section-kicker">MON PETIT ESPACE À MOI</span><h2 id="profile-title">Mon profil</h2></div>
+          <button class="modal-close" type="button" data-close-profile aria-label="Fermer">×</button>
+        </div>
+        <p class="modal-description">Un profil tout doux pour préparer tes messages et garder tes infos utiles à portée de main.</p>
+        <form id="profile-form" class="profile-form">
+          <div class="profile-grid">
+            <section class="profile-panel">
+              <h3>Mes coordonnées</h3>
+              <p>Facultatives, elles restent dans ce navigateur.</p>
+              <div class="profile-contact-grid">
+                <label class="field-label">Prénom ou signature
+                  <input id="profile-first-name" name="firstName" type="text" maxlength="60" autocomplete="given-name" required />
+                </label>
+                <label class="field-label">Nom
+                  <input id="profile-last-name" name="lastName" type="text" maxlength="80" autocomplete="family-name" />
+                </label>
+                <label class="field-label">Adresse e-mail
+                  <input id="profile-email" name="email" type="email" maxlength="160" autocomplete="email" />
+                </label>
+                <label class="field-label">Téléphone
+                  <input id="profile-phone" name="phone" type="tel" maxlength="40" autocomplete="tel" />
+                </label>
+                <label class="field-label profile-wide-field">Lien social ou professionnel
+                  <input id="profile-social-link" name="socialLink" type="url" maxlength="300" placeholder="https://…" />
+                </label>
+              </div>
+            </section>
+            <section class="profile-panel profile-avatar-panel">
+              <h3>Mon avatar</h3>
+              <p>Choisis un petit symbole ou ajoute ta photo.</p>
+              <div class="profile-avatar-choices" id="profile-avatar-choices" role="group" aria-label="Avatars proposés">
+                <button type="button" data-profile-avatar="🌸" aria-label="Avatar fleur" title="Fleur">🌸</button>
+                <button type="button" data-profile-avatar="🏡" aria-label="Avatar maison" title="Maison">🏡</button>
+                <button type="button" data-profile-avatar="🌿" aria-label="Avatar feuille" title="Feuille">🌿</button>
+                <button type="button" data-profile-avatar="☀️" aria-label="Avatar soleil" title="Soleil">☀️</button>
+                <button type="button" data-profile-avatar="🐚" aria-label="Avatar coquillage" title="Coquillage">🐚</button>
+                <button type="button" data-profile-avatar="✦" aria-label="Avatar étoile" title="Étoile">✦</button>
+              </div>
+              <label class="field-label profile-avatar-upload" for="profile-avatar-file">Ou choisir une photo
+                <input id="profile-avatar-file" type="file" accept="image/*" />
+              </label>
+              <p class="profile-subtle-status" id="profile-avatar-status" role="status" aria-live="polite"></p>
+            </section>
+          </div>
+
+          <section class="profile-panel profile-template-panel">
+            <div class="profile-section-heading">
+              <div><h3>Mes petits mots prêts à partir</h3><p>Choisis un modèle depuis une annonce, copie-le, puis relis-le avant de l’envoyer. Rien ne part automatiquement.</p></div>
+              <button type="button" class="secondary-button profile-add-template" id="add-profile-template">＋ Ajouter un modèle</button>
+            </div>
+            <div class="profile-template-list" id="profile-template-list"></div>
+            <p class="profile-token-note">Repères à glisser dans un modèle : <code>{{prenom}}</code>, <code>{{nom}}</code>, <code>{{annonce}}</code>, <code>{{ville}}</code>, <code>{{date}}</code>, <code>{{loyer}}</code>, <code>{{telephone}}</code>, <code>{{email}}</code>, <code>{{social}}</code>, <code>{{lien}}</code>.</p>
+          </section>
+
+          <section class="profile-panel profile-identity-panel">
+            <h3>Ma pièce d’identité</h3>
+            <p>Elle reste chiffrée sur cet appareil. Nid’Ailleurs ne l’envoie jamais automatiquement aux annonces.</p>
+            <label class="field-label">Choisir un fichier (PDF ou photo)
+              <input id="profile-id-file" type="file" accept="application/pdf,image/*,.heic,.heif" />
+            </label>
+            <div class="profile-contact-grid profile-vault-grid">
+              <label class="field-label">Mot de passe local
+                <input id="profile-vault-passphrase" type="password" minlength="12" maxlength="200" autocomplete="off" />
+              </label>
+              <label class="field-label">Confirmer pour enregistrer
+                <input id="profile-vault-confirm" type="password" minlength="12" maxlength="200" autocomplete="off" />
+              </label>
+            </div>
+            <p class="profile-vault-note">Au moins 12 caractères. Il n’est jamais enregistré : garde-le précieusement, il ne pourra pas être récupéré.</p>
+            <div class="profile-document-actions">
+              <button type="button" class="secondary-button" id="save-profile-id" disabled>Chiffrer et enregistrer</button>
+              <button type="button" class="secondary-button" id="download-profile-id" hidden>Déchiffrer et télécharger</button>
+              <button type="button" class="danger-button" id="delete-profile-id" hidden>Supprimer le document</button>
+            </div>
+            <p class="profile-document-status" id="profile-id-status" role="status" aria-live="polite">Aucun document enregistré.</p>
+          </section>
+
+          <p class="profile-status" id="profile-status" role="status" aria-live="polite"></p>
+          <div class="modal-actions">
+            <button type="button" class="secondary-button" data-close-profile>Fermer</button>
+            <button type="submit" class="primary-button">Enregistrer mon espace</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
     <div class="modal-backdrop technical-modal-backdrop" id="technical-modal" aria-hidden="true">
       <section class="modal technical-modal" role="dialog" aria-modal="true" aria-labelledby="technical-title">
         <div class="modal-heading">
@@ -430,7 +522,11 @@
         <div class="technical-detail-list">
           <section>
             <h3>Ton carnet reste chez toi</h3>
-            <p>Tes logements, jalons, tâches, photos importées et préférences sont enregistrés dans le stockage local de ce navigateur. Ils ne sont pas synchronisés entre appareils. Le compte à rebours utilise l’heure locale de ton appareil et atteint zéro au début de la date choisie. Le fichier .ics contient les rendez-vous, leurs notes et les informations du logement associé (dont l’adresse et le lien) ainsi que les tâches de préparation : vérifie-le avant de l’importer dans un autre calendrier. La carte sociale réunit les étapes, la préparation et l’annonce choisie (photo, nom, ville, loyer et statut) ; l’adresse exacte n’y apparaît que si tu l’actives. Ces informations ne sont transmises à un réseau qu’après ton action de partage. Les photos importées sont réduites avant l’enregistrement ; les photos par lien restent hébergées par leur source. Un effacement des données du navigateur peut supprimer tes infos ; l’export JSON sauvegarde les logements et leurs images.</p>
+            <p>Tes logements, jalons, tâches, coordonnées de profil, modèles de message et préférences sont enregistrés dans le stockage local de ce navigateur. Ils ne sont pas synchronisés entre appareils. Le compte à rebours utilise l’heure locale de ton appareil et atteint zéro au début de la date choisie. Le fichier .ics contient les rendez-vous, leurs notes et les informations du logement associé (dont l’adresse et le lien) ainsi que les tâches de préparation : vérifie-le avant de l’importer dans un autre calendrier. La carte sociale réunit les étapes, la préparation et l’annonce choisie (photo, nom, ville, loyer et statut) ; l’adresse exacte n’y apparaît que si tu l’actives. Ces informations ne sont transmises à un réseau qu’après ton action de partage. Les photos importées sont réduites avant l’enregistrement ; les photos par lien restent hébergées par leur source. Un effacement des données du navigateur peut supprimer tes infos ; l’export JSON sauvegarde les logements et leurs images.</p>
+          </section>
+          <section>
+            <h3>Profil et pièce d’identité</h3>
+            <p>Les coordonnées et modèles de message du profil restent dans le stockage local du navigateur. La pièce d’identité est conservée séparément dans IndexedDB, chiffrée dans ton navigateur avec le mot de passe que tu choisis ; ce mot de passe n’est pas enregistré. Si tu l’oublies, le document ne peut pas être récupéré. Il n’est jamais inclus dans l’export JSON ni envoyé automatiquement à une annonce : tu le déchiffres et le joins toi-même si tu le souhaites.</p>
           </section>
           <section>
             <h3>Le globe et les adresses</h3>
@@ -441,8 +537,8 @@
             <p>Le 1er avril 2027 est un repère personnel inspiré de la fin usuelle de la trêve hivernale en France ; ce n’est pas une échéance applicable aux autres pays.</p>
           </section>
           <section>
-            <h3>Pas de collecte d’annonces, pas de rappels cachés</h3>
-            <p>Nid’Ailleurs ne scrape aucun portail et n’appelle aucune API d’annonces. Le calendrier n’envoie pas de notifications : il t’aide à garder tes étapes en tête quand tu reviens sur le site.</p>
+            <h3>Pas de collecte d’annonces, pas d’envoi caché</h3>
+            <p>Nid’Ailleurs ne scrape aucun portail et n’appelle aucune API d’annonces. Les modèles de message sont copiés pour que tu les relises et les envoies toi-même ; aucune candidature ni pièce d’identité n’est envoyée automatiquement. Le calendrier n’envoie pas de notifications : il t’aide à garder tes étapes en tête quand tu reviens sur le site.</p>
           </section>
           <section>
             <h3>Hébergement et crédits</h3>
@@ -476,29 +572,43 @@
           <button class="modal-close" type="button" id="close-share-card" aria-label="Fermer">×</button>
         </div>
         <p class="modal-description">Voici l’aperçu avec tes étapes, tes préparatifs et l’annonce choisie. L’adresse exacte reste cachée sauf si tu l’as cochée dans les options.</p>
-        <div class="share-card-preview-frame">
-          <img id="share-card-preview" alt="Aperçu de la carte de partage Nid’Ailleurs" />
+        <div class="share-card-layout">
+          <div class="share-card-preview-column">
+            <div class="share-card-preview-label"><span aria-hidden="true">✦</span> Ta jolie fiche, prête à voyager</div>
+            <div class="share-card-preview-frame">
+              <img id="share-card-preview" alt="Aperçu de la carte de partage Nid’Ailleurs" />
+            </div>
+          </div>
+          <div class="share-card-options">
+            <div class="share-card-note"><span aria-hidden="true">♡</span><p>Un bout de ton aventure à partager : tes étapes, ta préparation et l’annonce choisie. À toi de garder l’adresse secrète ou non !</p></div>
+            <section class="share-card-channel-section" aria-labelledby="share-card-channel-title">
+              <h3 id="share-card-channel-title">Choisis ton petit canal</h3>
+              <p>WhatsApp et Facebook s’ouvrent directement. La fiche est téléchargée pour que tu puisses l’ajouter à la conversation ou à la publication.</p>
+              <div class="share-card-network-actions" role="group" aria-label="Partager la carte sur un réseau">
+                <button type="button" class="share-network-button share-network-whatsapp" id="share-card-whatsapp">
+                  <svg class="share-brand-icon share-whatsapp-icon" aria-hidden="true"><use href="#brand-whatsapp-icon" /></svg>
+                  WhatsApp
+                  <span class="share-network-arrow" aria-hidden="true">↗</span>
+                </button>
+                <button type="button" class="share-network-button share-network-facebook" id="share-card-facebook">
+                  <svg class="share-brand-icon share-facebook-icon" aria-hidden="true"><use href="#brand-facebook-icon" /></svg>
+                  Facebook
+                  <span class="share-network-arrow" aria-hidden="true">↗</span>
+                </button>
+                <button type="button" class="share-network-button share-network-instagram" id="share-card-instagram">
+                  <svg class="share-brand-icon share-instagram-icon" aria-hidden="true"><use href="#brand-instagram-icon" /></svg>
+                  Instagram
+                  <span class="share-network-arrow" aria-hidden="true">↗</span>
+                </button>
+              </div>
+            </section>
+            <div class="modal-actions share-card-actions">
+              <button type="button" class="secondary-button" id="download-share-card">Télécharger la fiche</button>
+              <button type="button" class="primary-button" id="send-share-card">Partager…</button>
+            </div>
+          </div>
         </div>
-        <p id="share-card-status" class="calendar-share-status" role="status" aria-live="polite"></p>
-        <div class="share-card-network-actions" role="group" aria-label="Partager la carte sur un réseau">
-          <button type="button" class="share-network-button" id="share-card-whatsapp">
-            <svg class="share-brand-icon share-whatsapp-icon" aria-hidden="true"><use href="#brand-whatsapp-icon" /></svg>
-            WhatsApp
-          </button>
-          <button type="button" class="share-network-button" id="share-card-facebook">
-            <svg class="share-brand-icon share-facebook-icon" aria-hidden="true"><use href="#brand-facebook-icon" /></svg>
-            Facebook
-          </button>
-          <button type="button" class="share-network-button" id="share-card-instagram">
-            <svg class="share-brand-icon share-instagram-icon" aria-hidden="true"><use href="#brand-instagram-icon" /></svg>
-            Instagram
-          </button>
-        </div>
-        <div class="modal-actions share-card-actions">
-          <button type="button" class="secondary-button" data-close-share-card>Retour</button>
-          <button type="button" class="secondary-button" id="download-share-card">Télécharger l’image</button>
-          <button type="button" class="primary-button" id="send-share-card">Partager la carte…</button>
-        </div>
+        <p id="share-card-status" class="calendar-share-status share-card-status" role="status" aria-live="polite"></p>
       </section>
     </div>
 
