@@ -1,6 +1,7 @@
 const STORAGE_KEY = "nidailleurs.listings.v1";
 const CALENDAR_STORAGE_KEY = "nidailleurs.calendar.v1";
 const PROFILE_STORAGE_KEY = "nidailleurs.profile.v1";
+const RESOURCE_TRACKING_KEY = "nidailleurs.resource-tracking.v1";
 const PRIVATE_DOCUMENT_DB = "nidailleurs-private-documents.v1";
 const PRIVATE_DOCUMENT_STORE = "documents";
 const PRIVATE_DOCUMENT_ID = "identity-document";
@@ -64,6 +65,162 @@ const STATUS = {
   rejected: "Refusé",
   accepted: "Retenu 🎉",
 };
+const HOUSING_RESOURCES = [
+  {
+    id: "carte-des-colocs",
+    name: "La Carte des Colocs",
+    logoUrl: "https://www.lacartedescolocs.fr/favicon.ico",
+    logoFallback: "LC",
+    category: "colocation",
+    label: "Colocation · France",
+    audience: "Âge selon les critères de chaque coloc",
+    description: "Recherche par ville sur une carte, chambres et logements entiers. Le site dispose d’alertes e-mail; les critères de chaque coloc restent à vérifier.",
+    url: "https://www.lacartedescolocs.fr/",
+    sourceUrl: "https://www.lacartedescolocs.com/press",
+    action: "Chercher une coloc",
+    trackLabel: "Mon alerte est créée",
+  },
+  {
+    id: "appartager",
+    name: "Appartager",
+    logoUrl: "https://www.appartager.com/favicon.ico",
+    logoFallback: "AP",
+    category: "colocation",
+    label: "Colocation · France",
+    audience: "Colocataires et chambres à louer",
+    description: "Plateforme dédiée à la colocation, avec profils et annonces modérées. Vérifie les conditions d’accès aux coordonnées et les éventuelles options payantes avant de t’inscrire.",
+    url: "https://www.appartager.com/",
+    sourceUrl: "https://www.appartager.com/",
+    action: "Voir les chambres",
+    trackLabel: "Mon compte est prêt",
+  },
+  {
+    id: "leboncoin",
+    name: "Leboncoin",
+    logoUrl: "https://www.leboncoin.fr/favicon.ico",
+    logoFallback: "LBC",
+    category: "location",
+    label: "Location · France",
+    audience: "Grand public",
+    description: "Beaucoup d’offres de particuliers et de professionnels. Essaie les filtres « colocation » et les alertes, puis vérifie soigneusement chaque annonce.",
+    url: "https://www.leboncoin.fr/",
+    sourceUrl: "https://www.leboncoin.fr/",
+    action: "Lancer ma recherche",
+    trackLabel: "Mon alerte est créée",
+  },
+  {
+    id: "pap",
+    name: "PAP",
+    logoUrl: "https://www.pap.fr/favicon.ico",
+    logoFallback: "PAP",
+    category: "location",
+    label: "Particulier à particulier",
+    audience: "Location et colocation",
+    description: "Annonces entre particuliers, filtre « colocation acceptée » et alertes e-mail quand de nouvelles offres correspondent à ta recherche.",
+    url: "https://www.pap.fr/",
+    sourceUrl: "https://www.pap.fr/locataire/trouver-logement/la-colocation/a1267",
+    action: "Créer une alerte",
+    trackLabel: "Mon alerte e-mail est créée",
+  },
+  {
+    id: "seloger",
+    name: "SeLoger",
+    logoUrl: "https://www.seloger.com/favicon.ico",
+    logoFallback: "SL",
+    category: "location",
+    label: "Location · France",
+    audience: "Agences et propriétaires",
+    description: "Recherche de logements et alertes enregistrées. Tu peux aussi préparer un dossier locataire sur le site et choisir annonce par annonce à qui le transmettre.",
+    url: "https://www.seloger.com/",
+    sourceUrl: "https://www.seloger.com/locataire/dossier-location",
+    action: "Créer une recherche",
+    trackLabel: "Mon alerte est créée",
+  },
+  {
+    id: "locservice",
+    name: "LocService",
+    logoUrl: "https://www.locservice.fr/favicon.ico",
+    logoFallback: "LS",
+    category: "location",
+    label: "Mise en relation inversée",
+    audience: "Le propriétaire te contacte",
+    description: "Tu déposes une seule recherche, puis les propriétaires compatibles peuvent te proposer leur logement. Consulte le tarif courant et les conditions avant toute souscription.",
+    url: "https://www.locservice.fr/colocation/colocataires/",
+    sourceUrl: "https://www.locservice.fr/colocation/colocataires/",
+    action: "Décrire ma recherche",
+    trackLabel: "Mon profil est prêt",
+  },
+  {
+    id: "housinganywhere",
+    name: "HousingAnywhere",
+    logoUrl: "https://housinganywhere.com/favicon.ico",
+    logoFallback: "HA",
+    category: "international",
+    label: "France · Europe · ailleurs",
+    audience: "Moyen et long séjour",
+    description: "Chambres et logements dans plusieurs pays, dont la France. Pratique si ton projet s’ouvre à l’Europe ou à l’Asie du Sud-Est; lis les frais et protections avant de réserver.",
+    url: "https://housinganywhere.com/",
+    sourceUrl: "https://housinganywhere.com/s/Paris--France/long-term-rentals",
+    action: "Explorer les logements",
+    trackLabel: "Ma recherche est enregistrée",
+  },
+  {
+    id: "spotahome",
+    name: "Spotahome",
+    logoUrl: "https://www.spotahome.com/favicon.ico",
+    logoFallback: "SH",
+    category: "international",
+    label: "Séjours moyens et longs",
+    audience: "Villes européennes, dont Paris",
+    description: "Locations meublées avec photos, vidéos ou plans selon les annonces. Certaines durées conviennent à un séjour de six mois; vérifie les frais et la politique d’annulation.",
+    url: "https://www.spotahome.com/fr",
+    sourceUrl: "https://www.spotahome.com/fr",
+    action: "Voir les logements",
+    trackLabel: "Ma recherche est enregistrée",
+  },
+  {
+    id: "coliving",
+    name: "Coliving.com",
+    logoUrl: "https://coliving.com/favicon.ico",
+    logoFallback: "C",
+    category: "international",
+    label: "Coliving · monde",
+    audience: "Europe et Asie",
+    description: "Espaces meublés et séjours mensuels dans de nombreuses villes, notamment en Asie. Chaque résidence fixe ses propres règles, durée minimale et budget.",
+    url: "https://coliving.com/",
+    sourceUrl: "https://coliving.com/",
+    action: "Explorer les villes",
+    trackLabel: "Ma recherche est enregistrée",
+  },
+  {
+    id: "dossierfacile",
+    name: "DossierFacile",
+    logoUrl: "https://www.dossierfacile.logement.gouv.fr/favicon.svg",
+    logoFallback: "DF",
+    category: "dossier",
+    label: "Service public gratuit",
+    audience: "Dossier locataire vérifié",
+    description: "Prépare un dossier locataire avec les justificatifs autorisés et un lien de partage sécurisé. Utile pour répondre vite aux annonces; garde ta pièce d’identité séparée et ne l’envoie qu’après vérification.",
+    url: "https://www.dossierfacile.logement.gouv.fr/",
+    sourceUrl: "https://www.service-public.gouv.fr/particuliers/vosdroits/R51424",
+    action: "Préparer mon dossier",
+    trackLabel: "Mon dossier est prêt",
+  },
+  {
+    id: "visale",
+    name: "Visale",
+    logoUrl: "https://www.visale.fr/favicon.ico",
+    logoFallback: "V",
+    category: "dossier",
+    label: "Garant · éligibilité à tester",
+    audience: "Certains profils de plus de 30 ans",
+    description: "La garantie gratuite peut concerner des salariés de plus de 30 ans selon certains critères (embauche récente, revenus, mobilité ou bail mobilité). Fais le test officiel avant de la mentionner dans un message.",
+    url: "https://www.visale.fr/visale-pour-les-locataires/eligibilite/",
+    sourceUrl: "https://www.visale.fr/visale-pour-les-locataires/eligibilite/",
+    action: "Tester mon éligibilité",
+    trackLabel: "Mon test est fait",
+  },
+];
 const REGIONS = {
   france: ["fr"],
   europe: ["al", "ad", "at", "by", "be", "ba", "bg", "hr", "cy", "cz", "dk", "ee", "fi", "fr", "de", "gr", "hu", "is", "ie", "it", "xk", "lv", "li", "lt", "lu", "mt", "md", "mc", "me", "nl", "mk", "no", "pl", "pt", "ro", "ru", "sm", "rs", "sk", "si", "es", "se", "ch", "ua", "gb", "va"],
@@ -147,6 +304,9 @@ const elements = {
   shareCardWhatsApp: document.querySelector("#share-card-whatsapp"),
   shareCardFacebook: document.querySelector("#share-card-facebook"),
   shareCardInstagram: document.querySelector("#share-card-instagram"),
+  resourceGrid: document.querySelector("#resource-grid"),
+  resourceFilters: document.querySelector("#resource-filters"),
+  resourceTrackingStatus: document.querySelector("#resource-tracking-status"),
   profileButton: document.querySelector("#profile-button"),
   profileModal: document.querySelector("#profile-modal"),
   profileForm: document.querySelector("#profile-form"),
@@ -169,8 +329,10 @@ const elements = {
 let listings = readListings();
 let calendar = readCalendar();
 let profile = readProfile();
+let trackedResources = readResourceTracking();
 let profileDraftAvatar = null;
 let profileTrigger = null;
+let activeResourceFilter = "all";
 let activeFilter = "all";
 let activeRegion = "all";
 let activeMapMode = "globe";
@@ -277,6 +439,91 @@ function saveProfile() {
   } catch {
     elements.profileStatus.textContent = "Ton espace n’a pas pu être enregistré. Réduis la taille de ta photo ou libère un peu de place dans le navigateur.";
     return false;
+  }
+}
+
+function readResourceTracking() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(RESOURCE_TRACKING_KEY) || "[]");
+    const knownResources = new Set(HOUSING_RESOURCES.map((resource) => resource.id));
+    return Array.isArray(stored) ? [...new Set(stored.filter((id) => knownResources.has(id)))] : [];
+  } catch {
+    return [];
+  }
+}
+
+function updateResourceTrackingStatus() {
+  const count = trackedResources.length;
+  elements.resourceTrackingStatus.textContent = count
+    ? `${count} piste${count > 1 ? "s" : ""} cochée${count > 1 ? "s" : ""} dans ton carnet de recherche.`
+    : "Coche une piste après avoir créé ton compte ou ton alerte sur le site concerné.";
+}
+
+function renderHousingResources(filter = activeResourceFilter) {
+  activeResourceFilter = filter;
+  const resources = filter === "all"
+    ? HOUSING_RESOURCES
+    : HOUSING_RESOURCES.filter((resource) => resource.category === filter);
+  elements.resourceGrid.innerHTML = resources.map((resource) => `
+    <article class="resource-card">
+      <div class="resource-card-heading">
+        <span class="resource-icon" aria-hidden="true">
+          <img class="resource-logo" data-resource-logo data-fallback-src="https://www.google.com/s2/favicons?sz=128&amp;domain_url=${encodeURIComponent(resource.url)}" src="${safeText(resource.logoUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer" />
+          <span class="resource-logo-fallback" hidden>${safeText(resource.logoFallback)}</span>
+        </span>
+        <div>
+          <span class="resource-category-label">${safeText(resource.label)}</span>
+          <h3>${safeText(resource.name)}</h3>
+        </div>
+      </div>
+      <span class="resource-audience">${safeText(resource.audience)}</span>
+      <p class="resource-description">${safeText(resource.description)}</p>
+      <div class="resource-card-links">
+        <a class="resource-open-link" href="${safeText(resource.url)}" target="_blank" rel="noopener noreferrer">${safeText(resource.action)} <span aria-hidden="true">↗</span></a>
+        ${resource.sourceUrl && resource.sourceUrl !== resource.url
+          ? `<a class="resource-source-link" href="${safeText(resource.sourceUrl)}" target="_blank" rel="noopener noreferrer">Infos &amp; conditions</a>`
+          : ""}
+      </div>
+      <label class="resource-track">
+        <input type="checkbox" data-resource-track="${safeText(resource.id)}" ${trackedResources.includes(resource.id) ? "checked" : ""} />
+        <span>${safeText(resource.trackLabel)}</span>
+      </label>
+    </article>
+  `).join("");
+  elements.resourceGrid.querySelectorAll("[data-resource-logo]").forEach((logo) => {
+    logo.addEventListener("error", () => {
+      if (!logo.dataset.fallbackAttempted && logo.dataset.fallbackSrc) {
+        logo.dataset.fallbackAttempted = "true";
+        logo.src = logo.dataset.fallbackSrc;
+        return;
+      }
+      logo.hidden = true;
+      const fallback = logo.nextElementSibling;
+      if (fallback) fallback.hidden = false;
+    });
+  });
+  elements.resourceFilters.querySelectorAll("[data-resource-filter]").forEach((button) => {
+    const selected = button.dataset.resourceFilter === activeResourceFilter;
+    button.classList.toggle("active", selected);
+    button.setAttribute("aria-pressed", String(selected));
+  });
+  updateResourceTrackingStatus();
+}
+
+function toggleResourceTracking(id, checked) {
+  const next = new Set(trackedResources);
+  if (checked) next.add(id);
+  else next.delete(id);
+  const previous = trackedResources;
+  trackedResources = [...next];
+  try {
+    localStorage.setItem(RESOURCE_TRACKING_KEY, JSON.stringify(trackedResources));
+    updateResourceTrackingStatus();
+  } catch {
+    trackedResources = previous;
+    const checkbox = elements.resourceGrid.querySelector(`[data-resource-track="${CSS.escape(id)}"]`);
+    if (checkbox) checkbox.checked = !checked;
+    elements.resourceTrackingStatus.textContent = "Cette case n’a pas pu être gardée dans le navigateur. Tu peux toujours utiliser le lien du site.";
   }
 }
 
@@ -3162,6 +3409,14 @@ elements.taskForm.addEventListener("submit", (event) => {
   input.focus();
 });
 elements.profileButton.addEventListener("click", openProfileModal);
+elements.resourceFilters.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-resource-filter]");
+  if (button) renderHousingResources(button.dataset.resourceFilter);
+});
+elements.resourceGrid.addEventListener("change", (event) => {
+  const checkbox = event.target.closest("[data-resource-track]");
+  if (checkbox) toggleResourceTracking(checkbox.dataset.resourceTrack, checkbox.checked);
+});
 elements.profileModal.addEventListener("click", (event) => {
   if (event.target === elements.profileModal) closeProfileModal();
 });
@@ -3240,10 +3495,25 @@ window.addEventListener("resize", () => {
 });
 
 updateHeaderAvatar();
+renderHousingResources();
+document.querySelectorAll("[data-destination-image]").forEach((image) => {
+  image.addEventListener("error", () => {
+    image.hidden = true;
+    image.parentElement.classList.add("image-fallback");
+  }, { once: true });
+});
 renderAll();
 renderCalendar();
 loadColorTheme();
 initializeSiteTooltips();
+function updateActiveNavigation() {
+  const activeHash = location.hash && location.hash !== "#" ? location.hash : "#dashboard";
+  document.querySelectorAll(".top-nav .nav-link").forEach((link) => {
+    link.classList.toggle("active", link.getAttribute("href") === activeHash);
+  });
+}
+window.addEventListener("hashchange", updateActiveNavigation);
+updateActiveNavigation();
 try {
   const savedTheme = readStoredValue(FONT_THEME_KEY, LEGACY_STORAGE_KEYS.fontTheme);
   const selectedTheme = FONT_THEMES.includes(savedTheme) ? savedTheme : "tender";

@@ -42,6 +42,7 @@
         <nav class="top-nav" aria-label="Navigation principale">
           <a class="nav-link active" href="#dashboard">Mon petit monde</a>
           <a class="nav-link" href="#logements">Mes logements <span id="nav-count">0</span></a>
+          <a class="nav-link" href="#ressources">Mes ressources</a>
           <a class="nav-link" href="#calendrier">Mon calendrier</a>
         </nav>
 
@@ -215,6 +216,130 @@
           </aside>
         </section>
 
+        <section class="resource-section panel" id="ressources" aria-labelledby="resources-title">
+          <div class="resource-heading">
+            <div>
+              <span class="section-kicker">MES BONNES ADRESSES</span>
+              <h2 id="resources-title">Sites de location &amp; colocation</h2>
+              <p>Des plateformes utiles en France, en Europe et en Asie du Sud-Est.</p>
+            </div>
+            <button type="button" class="primary-button resource-add-listing" data-open-modal>
+              <span class="plus-icon">+</span> Ajouter une annonce reçue
+            </button>
+          </div>
+          <section class="travel-tips-banner" aria-labelledby="travel-tips-title">
+            <div class="travel-tips-heading">
+              <div>
+                <span class="section-kicker">POUR TES PROCHAINS SÉJOURS</span>
+                <h3 id="travel-tips-title">Voyages, vacances &amp; colocation : les bons réflexes</h3>
+                <p>Avant de réserver, fais confirmer les dates, le prix complet et les conditions par écrit. En coloc, parle aussi de la chambre, des espaces partagés et des petites règles du quotidien. Ouvre un repère pour son détail et ses sources.</p>
+              </div>
+              <div class="travel-tip-sources">
+                <a class="travel-tip-source" href="https://www.economie.gouv.fr/dgccrf/les-fiches-pratiques/location-saisonniere-les-regles-connaitre" target="_blank" rel="noopener noreferrer">Guide DGCCRF ↗</a>
+                <a class="travel-tip-source" href="https://www.europe-consommateurs.eu/thematiques/voyages/hebergement/annuler/" target="_blank" rel="noopener noreferrer">Conseils CEC ↗</a>
+              </div>
+            </div>
+            <div class="travel-stay-checklist" role="group" aria-label="Trois bons réflexes avant de réserver">
+              <details class="travel-stay-check">
+                <summary>
+                  <span class="travel-stay-number" aria-hidden="true">01</span>
+                  <span class="travel-stay-summary-copy"><strong>Le vrai total, avant l’acompte</strong><small>Frais, charges, dépôt : demande le montant complet.</small></span>
+                  <span class="travel-stay-toggle" aria-hidden="true">⌄</span>
+                </summary>
+                <div class="travel-stay-detail">
+                  <p>Demande une confirmation écrite qui distingue le loyer ou le prix du séjour, les charges, le ménage, les frais éventuels et le dépôt. Fais préciser le délai de restitution du dépôt : les règles peuvent différer entre une location de vacances et un bail d’habitation.</p>
+                  <div class="travel-stay-links">
+                    <a href="https://www.economie.gouv.fr/dgccrf/les-fiches-pratiques/location-saisonniere-les-regles-connaitre" target="_blank" rel="noopener noreferrer">Les règles d’une location saisonnière · DGCCRF ↗</a>
+                    <a href="https://www.europe-consommateurs.eu/thematiques/voyages/hebergement/annuler/" target="_blank" rel="noopener noreferrer">Annulation et réservation · CEC France ↗</a>
+                  </div>
+                </div>
+              </details>
+              <details class="travel-stay-check">
+                <summary>
+                  <span class="travel-stay-number" aria-hidden="true">02</span>
+                  <span class="travel-stay-summary-copy"><strong>La vie en coloc, sans zone floue</strong><small>Chambre, parties communes, charges et règles du foyer.</small></span>
+                  <span class="travel-stay-toggle" aria-hidden="true">⌄</span>
+                </summary>
+                <div class="travel-stay-detail">
+                  <p>Fais préciser quelle chambre t’est réservée, ce qui est partagé et comment sont organisés les charges, le ménage, les invités, le bruit et le préavis. Pour une colocation en France, demande si le bail est commun ou individuel et lis les clauses de solidarité avant de signer. À l’étranger, vérifie le contrat et les règles locales.</p>
+                  <div class="travel-stay-links">
+                    <a href="https://www.anil.org/votre-besoin/louer/type-de-location/colocation/colocation-avec-un-contrat-unique/" target="_blank" rel="noopener noreferrer">Colocation avec bail commun · ANIL ↗</a>
+                    <a href="https://www.anil.org/votre-besoin/louer/type-de-location/colocation/colocation-avec-plusieurs-contrats/" target="_blank" rel="noopener noreferrer">Colocation avec baux individuels · ANIL ↗</a>
+                  </div>
+                </div>
+              </details>
+              <details class="travel-stay-check">
+                <summary>
+                  <span class="travel-stay-number" aria-hidden="true">03</span>
+                  <span class="travel-stay-summary-copy"><strong>Les dates et les règles du pays</strong><small>Durée, annulation, prolongation et conseils officiels.</small></span>
+                  <span class="travel-stay-toggle" aria-hidden="true">⌄</span>
+                </summary>
+                <div class="travel-stay-detail">
+                  <p>Confirme les dates d’arrivée et de départ, la durée minimale, les conditions d’annulation, le remboursement éventuel et la possibilité de prolonger. Pour un itinéraire dans plusieurs pays, vérifie séparément les formalités et recommandations de chacun avant de réserver.</p>
+                  <div class="travel-stay-links">
+                    <a href="https://www.diplomatie.gouv.fr/fr/conseils-aux-voyageurs" target="_blank" rel="noopener noreferrer">Conseils aux voyageurs par pays · France Diplomatie ↗</a>
+                    <a href="https://www.europe-consommateurs.eu/thematiques/voyages/hebergement/annuler/" target="_blank" rel="noopener noreferrer">Réservation et litige transfrontalier · CEC France ↗</a>
+                  </div>
+                </div>
+              </details>
+            </div>
+            <div class="travel-destination-strip" role="region" aria-label="Conseils illustrés et sites touristiques officiels" tabindex="0">
+              <a class="travel-destination-card" href="https://www.france.fr/en/destination/paris/" target="_blank" rel="noopener noreferrer">
+                <span class="travel-destination-visual" data-destination="paris"><img data-destination-image src="https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&amp;fit=crop&amp;w=720&amp;q=80" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" /><span class="travel-destination-region">France · Paris</span></span>
+                <span class="travel-destination-copy"><strong>Paris, quartier par quartier</strong><small>Repère les commerces et le trajet quotidien avant de choisir ta base.</small><b>Découvrir Paris ↗</b></span>
+              </a>
+              <a class="travel-destination-card" href="https://www.visitportugal.com/en/destinos/lisboa-regi%C3%A3o/255867" target="_blank" rel="noopener noreferrer">
+                <span class="travel-destination-visual" data-destination="lisbonne"><img data-destination-image src="https://images.unsplash.com/photo-1555881400-74d7acaacd8b?auto=format&amp;fit=crop&amp;w=720&amp;q=80" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" /><span class="travel-destination-region">Europe · Lisbonne</span></span>
+                <span class="travel-destination-copy"><strong>Lisbonne, à ton rythme</strong><small>Compare le quartier, les pentes et les transports pour trouver ta routine.</small><b>Explorer Lisbonne ↗</b></span>
+              </a>
+              <a class="travel-destination-card" href="https://www.visitmadrid.es/en" target="_blank" rel="noopener noreferrer">
+                <span class="travel-destination-visual" data-destination="madrid"><img data-destination-image src="https://images.unsplash.com/photo-1539037116277-4db20889f2d4?auto=format&amp;fit=crop&amp;w=720&amp;q=80" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" /><span class="travel-destination-region">Europe · Madrid</span></span>
+                <span class="travel-destination-copy"><strong>Madrid, entre deux balades</strong><small>Vérifie le trajet depuis ton futur quartier et l’ambiance qui te plaît.</small><b>Visiter Madrid ↗</b></span>
+              </a>
+              <a class="travel-destination-card" href="https://www.tourismthailand.org/Destinations" target="_blank" rel="noopener noreferrer">
+                <span class="travel-destination-visual" data-destination="thailande"><img data-destination-image src="https://images.unsplash.com/photo-1528181304800-259b08848526?auto=format&amp;fit=crop&amp;w=720&amp;q=80" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" /><span class="travel-destination-region">Asie · Thaïlande</span></span>
+                <span class="travel-destination-copy"><strong>La Thaïlande, au-delà de Bangkok</strong><small>Choisis une base, puis compare les trajets et la saison de ton séjour.</small><b>Explorer la Thaïlande ↗</b></span>
+              </a>
+              <a class="travel-destination-card" href="https://vietnam.travel/" target="_blank" rel="noopener noreferrer">
+                <span class="travel-destination-visual" data-destination="vietnam"><img data-destination-image src="https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&amp;fit=crop&amp;w=720&amp;q=80" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" /><span class="travel-destination-region">Asie · Vietnam</span></span>
+                <span class="travel-destination-copy"><strong>Le Vietnam, étape par étape</strong><small>Trace ton itinéraire avant de choisir où poser tes valises.</small><b>Découvrir le Vietnam ↗</b></span>
+              </a>
+              <a class="travel-destination-card" href="https://www.visitsingapore.com/" target="_blank" rel="noopener noreferrer">
+                <span class="travel-destination-visual" data-destination="singapour"><img data-destination-image src="https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&amp;fit=crop&amp;w=720&amp;q=80" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" /><span class="travel-destination-region">Asie · Singapour</span></span>
+                <span class="travel-destination-copy"><strong>Singapour, une escale bien pensée</strong><small>Vérifie les règles d’entrée officielles et le budget complet du séjour.</small><b>Visiter Singapour ↗</b></span>
+              </a>
+              <a class="travel-destination-card" href="https://www.indonesia.travel/fr/en" target="_blank" rel="noopener noreferrer">
+                <span class="travel-destination-visual" data-destination="indonesie"><img data-destination-image src="https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&amp;fit=crop&amp;w=720&amp;q=80" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" /><span class="travel-destination-region">Asie · Indonésie</span></span>
+                <span class="travel-destination-copy"><strong>L’Indonésie, d’île en île</strong><small>Compare les distances, les trajets inter-îles et la saison avant de choisir une base.</small><b>Explorer l’Indonésie ↗</b></span>
+              </a>
+              <a class="travel-destination-card" href="https://www.montenegro.travel/" target="_blank" rel="noopener noreferrer">
+                <span class="travel-destination-visual" data-destination="balkans"><img data-destination-image src="https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&amp;fit=crop&amp;w=720&amp;q=80" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" /><span class="travel-destination-region">Europe · Balkans</span></span>
+                <span class="travel-destination-copy"><strong>Les Balkans, sans courir</strong><small>Compare les liaisons entre pays et vérifie les conseils propres à chaque étape.</small><b>Découvrir le Monténégro ↗</b></span>
+              </a>
+              <a class="travel-destination-card" href="https://www.romania.travel/en/" target="_blank" rel="noopener noreferrer">
+                <span class="travel-destination-visual" data-destination="est"><img data-destination-image src="https://images.unsplash.com/photo-1541849546-216549ae216d?auto=format&amp;fit=crop&amp;w=720&amp;q=80" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" /><span class="travel-destination-region">Europe · de l’Est</span></span>
+                <span class="travel-destination-copy"><strong>L’Europe de l’Est au quotidien</strong><small>Regarde le trajet porte-à-porte, les transports et les services du quartier.</small><b>Découvrir la Roumanie ↗</b></span>
+              </a>
+              <a class="travel-destination-card" href="https://www.visitportugal.com/en" target="_blank" rel="noopener noreferrer">
+                <span class="travel-destination-visual" data-destination="ouest"><img data-destination-image src="https://images.unsplash.com/photo-1516483638261-f4dbaf036963?auto=format&amp;fit=crop&amp;w=720&amp;q=80" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" /><span class="travel-destination-region">Europe · de l’Ouest</span></span>
+                <span class="travel-destination-copy"><strong>L’Europe de l’Ouest, budget complet</strong><small>Compare charges, frais et conditions du séjour, pas seulement le prix affiché.</small><b>Explorer le Portugal ↗</b></span>
+              </a>
+            </div>
+            <p class="travel-safety-note">Les conditions de séjour et de location varient selon le pays : consulte les <a href="https://www.diplomatie.gouv.fr/fr/conseils-aux-voyageurs" target="_blank" rel="noopener noreferrer">conseils aux voyageurs par pays</a>. Pour les séjours de moins de six mois, le service public gratuit <a href="https://fildariane.diplomatie.gouv.fr/fildariane-internet/inscription." target="_blank" rel="noopener noreferrer">Fil d’Ariane</a> permet de recevoir des alertes.</p>
+          </section>
+          <div class="resource-toolbar">
+            <div class="resource-filters" id="resource-filters" role="group" aria-label="Filtrer les ressources">
+              <button type="button" class="resource-filter active" data-resource-filter="all" aria-pressed="true">Tout</button>
+              <button type="button" class="resource-filter" data-resource-filter="colocation" aria-pressed="false">Colocation</button>
+              <button type="button" class="resource-filter" data-resource-filter="location" aria-pressed="false">Location</button>
+              <button type="button" class="resource-filter" data-resource-filter="international" aria-pressed="false">Europe &amp; ailleurs</button>
+              <button type="button" class="resource-filter" data-resource-filter="dossier" aria-pressed="false">Dossier &amp; aides</button>
+            </div>
+            <p class="resource-tracking-status" id="resource-tracking-status" role="status" aria-live="polite"></p>
+          </div>
+          <div class="resource-grid" id="resource-grid"></div>
+        </section>
+
         <section class="calendar-section panel" id="calendrier" aria-labelledby="calendar-title">
           <div class="calendar-heading">
             <div>
@@ -222,7 +347,7 @@
               <p class="calendar-intro">Un petit pas à la fois, le grand jour approche.</p>
             </div>
             <div class="calendar-heading-tools">
-              <label class="target-date-field">Ma date rêvée
+              <label class="target-date-field">Ma date souhaitée
                 <input id="target-date" type="date" value="2027-04-01" aria-label="Choisir ma date cible de déménagement" />
               </label>
               <div class="calendar-toolbar" aria-label="Partager et exporter le calendrier">
@@ -522,7 +647,7 @@
         <div class="technical-detail-list">
           <section>
             <h3>Ton carnet reste chez toi</h3>
-            <p>Tes logements, jalons, tâches, coordonnées de profil, modèles de message et préférences sont enregistrés dans le stockage local de ce navigateur. Ils ne sont pas synchronisés entre appareils. Le compte à rebours utilise l’heure locale de ton appareil et atteint zéro au début de la date choisie. Le fichier .ics contient les rendez-vous, leurs notes et les informations du logement associé (dont l’adresse et le lien) ainsi que les tâches de préparation : vérifie-le avant de l’importer dans un autre calendrier. La carte sociale réunit les étapes, la préparation et l’annonce choisie (photo, nom, ville, loyer et statut) ; l’adresse exacte n’y apparaît que si tu l’actives. Ces informations ne sont transmises à un réseau qu’après ton action de partage. Les photos importées sont réduites avant l’enregistrement ; les photos par lien restent hébergées par leur source. Un effacement des données du navigateur peut supprimer tes infos ; l’export JSON sauvegarde les logements et leurs images.</p>
+            <p>Tes logements, jalons, tâches, coordonnées de profil, modèles de message, sites suivis et préférences sont enregistrés dans le stockage local de ce navigateur. Ils ne sont pas synchronisés entre appareils. Le compte à rebours utilise l’heure locale de ton appareil et atteint zéro au début de la date choisie. Le fichier .ics contient les rendez-vous, leurs notes et les informations du logement associé (dont l’adresse et le lien) ainsi que les tâches de préparation : vérifie-le avant de l’importer dans un autre calendrier. La carte sociale réunit les étapes, la préparation et l’annonce choisie (photo, nom, ville, loyer et statut) ; l’adresse exacte n’y apparaît que si tu l’actives. Ces informations ne sont transmises à un réseau qu’après ton action de partage. Les photos importées sont réduites avant l’enregistrement ; les photos par lien restent hébergées par leur source. Un effacement des données du navigateur peut supprimer tes infos ; l’export JSON sauvegarde les logements et leurs images.</p>
           </section>
           <section>
             <h3>Profil et pièce d’identité</h3>
@@ -542,7 +667,7 @@
           </section>
           <section>
             <h3>Hébergement et crédits</h3>
-            <p>Le site est servi par Cloudflare Workers Static Assets. Merci à OpenStreetMap et Natural Earth pour leurs données géographiques, à Leaflet pour le plan des rues, à Simple Icons pour les icônes de marque (CC0 1.0), ainsi qu’aux projets open source qui font vivre le globe interactif. Les marques restent la propriété de leurs titulaires.</p>
+            <p>Le site est servi par Cloudflare Workers Static Assets. Les photos d’inspiration des destinations sont chargées depuis le CDN Unsplash et utilisées selon la <a href="https://unsplash.com/fr/licence" target="_blank" rel="noopener noreferrer">licence Unsplash</a>. Merci à OpenStreetMap et Natural Earth pour leurs données géographiques, à Leaflet pour le plan des rues, à Simple Icons pour les icônes de marque (CC0 1.0), ainsi qu’aux projets open source qui font vivre le globe interactif. Les marques restent la propriété de leurs titulaires.</p>
           </section>
         </div>
         <div class="modal-actions">
