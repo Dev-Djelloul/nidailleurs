@@ -1,7 +1,7 @@
 const SESSION_COOKIE = "__Host-nid-session";
 const DEVELOPMENT_SESSION_COOKIE = "nid-session-dev";
 const SESSION_LIFETIME_SECONDS = 60 * 60 * 24 * 14;
-const PASSWORD_ITERATIONS = 600_000;
+const PASSWORD_ITERATIONS = 100_000;
 const MAX_REQUEST_BYTES = 8 * 1024 * 1024;
 const MAX_SNAPSHOT_BYTES = 8 * 1024 * 1024;
 const SNAPSHOT_CHUNK_BYTES = 900_000;
@@ -22,6 +22,17 @@ function jsonResponse(body, status = 200, headers = {}) {
 
 function errorResponse(message, status) {
   return jsonResponse({ error: message }, status);
+}
+
+function classifyInternalError(error) {
+  const cause = error instanceof Error && error.cause instanceof Error ? error.cause : error;
+  const message = cause instanceof Error ? cause.message.toLowerCase() : "";
+  if (message.includes("pbkdf2") || message.includes("iteration")) return "password_hash";
+  if (message.includes("foreign key")) return "d1_foreign_key";
+  if (message.includes("unique") || message.includes("constraint")) return "d1_constraint";
+  if (message.includes("no such table") || message.includes("no such column")) return "d1_schema";
+  if (message.includes("database is locked") || message.includes("database is busy")) return "d1_busy";
+  return cause instanceof Error ? cause.name : "unknown";
 }
 
 function bytesToBase64Url(bytes) {
@@ -306,10 +317,10 @@ async function handleRegister(request, env) {
   ];
   try {
     await env.DB.batch(statements);
-  } catch {
+  } catch (error) {
     const existing = await env.DB.prepare("SELECT id FROM account_users WHERE email = ?").bind(email).first();
     if (existing) return errorResponse("Cette adresse e-mail possède déjà un compte. Connecte-toi.", 409);
-    throw new Error("account_creation_failed");
+    throw new Error("account_creation_failed", { cause: error });
   }
   return jsonResponse(
     { user: { id, email }, revision: snapshot.revision, recoveryCode, recoveryCodeShownOnce: true },
@@ -428,7 +439,7 @@ export default {
       console.error(JSON.stringify({
         event: "account_api_error",
         path: url.pathname,
-        error: error instanceof RangeError ? error.message : "request_failed",
+        error: error instanceof RangeError ? error.message : classifyInternalError(error),
       }));
       if (error instanceof RangeError) return errorResponse("La requête est trop volumineuse.", 413);
       if (error instanceof SyntaxError || error instanceof TypeError) return errorResponse("La requête est invalide.", 400);

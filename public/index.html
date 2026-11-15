@@ -636,12 +636,24 @@
               <input id="profile-id-file" type="file" accept="application/pdf,image/*,.heic,.heif" />
             </label>
             <div class="profile-contact-grid profile-vault-grid">
-              <label class="field-label">Mot de passe local
-                <input id="profile-vault-passphrase" type="password" minlength="12" maxlength="200" autocomplete="off" />
-              </label>
-              <label class="field-label">Confirmer pour enregistrer
-                <input id="profile-vault-confirm" type="password" minlength="12" maxlength="200" autocomplete="off" />
-              </label>
+              <div class="field-label">
+                <label for="profile-vault-passphrase">Mot de passe local</label>
+                <span class="password-field">
+                  <input id="profile-vault-passphrase" type="password" minlength="12" maxlength="200" autocomplete="off" />
+                  <button class="password-toggle" type="button" aria-label="Afficher le mot de passe" aria-controls="profile-vault-passphrase" aria-pressed="false" data-password-toggle>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.2 12s3.5-6 9.8-6 9.8 6 9.8 6-3.5 6-9.8 6-9.8-6-9.8-6Z" /><circle cx="12" cy="12" r="2.5" /><path class="password-eye-slash" d="m3 3 18 18" /></svg>
+                  </button>
+                </span>
+              </div>
+              <div class="field-label">
+                <label for="profile-vault-confirm">Confirmer pour enregistrer</label>
+                <span class="password-field">
+                  <input id="profile-vault-confirm" type="password" minlength="12" maxlength="200" autocomplete="off" />
+                  <button class="password-toggle" type="button" aria-label="Afficher le mot de passe" aria-controls="profile-vault-confirm" aria-pressed="false" data-password-toggle>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.2 12s3.5-6 9.8-6 9.8 6 9.8 6-3.5 6-9.8 6-9.8-6-9.8-6Z" /><circle cx="12" cy="12" r="2.5" /><path class="password-eye-slash" d="m3 3 18 18" /></svg>
+                  </button>
+                </span>
+              </div>
             </div>
             <p class="profile-vault-note">Au moins 12 caractères. Il n’est jamais enregistré : garde-le précieusement, il ne pourra pas être récupéré.</p>
             <div class="profile-document-actions">
@@ -678,12 +690,24 @@
           <label class="field-label">Adresse e-mail
             <input id="account-email" name="email" type="email" maxlength="254" autocomplete="username" required />
           </label>
-          <label class="field-label" id="account-password-label">Mot de passe
-            <input id="account-password" name="password" type="password" minlength="12" maxlength="200" autocomplete="current-password" required />
-          </label>
-          <label class="field-label" id="account-password-confirm-wrap" hidden>Confirmer le mot de passe
-            <input id="account-password-confirm" name="passwordConfirm" type="password" minlength="12" maxlength="200" autocomplete="new-password" />
-          </label>
+          <div class="field-label">
+            <label id="account-password-label" for="account-password">Mot de passe</label>
+            <span class="password-field">
+              <input id="account-password" name="password" type="password" minlength="12" maxlength="200" autocomplete="current-password" required />
+              <button class="password-toggle" type="button" aria-label="Afficher le mot de passe" aria-controls="account-password" aria-pressed="false" data-password-toggle>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.2 12s3.5-6 9.8-6 9.8 6 9.8 6-3.5 6-9.8 6-9.8-6-9.8-6Z" /><circle cx="12" cy="12" r="2.5" /><path class="password-eye-slash" d="m3 3 18 18" /></svg>
+              </button>
+            </span>
+          </div>
+          <div class="field-label" id="account-password-confirm-wrap" hidden>
+            <label for="account-password-confirm">Confirmer le mot de passe</label>
+            <span class="password-field">
+              <input id="account-password-confirm" name="passwordConfirm" type="password" minlength="12" maxlength="200" autocomplete="new-password" />
+              <button class="password-toggle" type="button" aria-label="Afficher le mot de passe" aria-controls="account-password-confirm" aria-pressed="false" data-password-toggle>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.2 12s3.5-6 9.8-6 9.8 6 9.8 6-3.5 6-9.8 6-9.8-6-9.8-6Z" /><circle cx="12" cy="12" r="2.5" /><path class="password-eye-slash" d="m3 3 18 18" /></svg>
+              </button>
+            </span>
+          </div>
           <label class="field-label" id="account-recovery-wrap" hidden>Code de secours
             <input id="account-recovery-code" name="recoveryCode" type="text" maxlength="100" autocomplete="off" />
           </label>

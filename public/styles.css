@@ -293,6 +293,14 @@ kbd { flex: 0 0 auto; padding: 3px 4px; border: 1px solid #e9ebf1; border-radius
 .field-label input::placeholder, .field-label textarea::placeholder { color: #b1b5c1; }
 .field-label small { color: #9ba0af; font-size: 8px; font-weight: 400; line-height: 1.5; }
 .field-label textarea { resize: vertical; }
+.password-field { position: relative; display: block; }
+.password-field input { padding-right: 42px; }
+.password-toggle { position: absolute; top: 50%; right: 5px; display: grid; width: 32px; height: 32px; transform: translateY(-50%); place-items: center; padding: 0; border: 0; border-radius: 8px; color: #8c809e; background: transparent; cursor: pointer; }
+.password-toggle:hover { color: #5f4a7b; background: #f3eef9; }
+.password-toggle:focus-visible { outline: 2px solid #ad8ce2; outline-offset: 1px; }
+.password-toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.password-eye-slash { opacity: 0; transition: opacity .15s; }
+.password-toggle[aria-pressed="true"] .password-eye-slash { opacity: 1; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
 .input-with-suffix { position: relative; }
 .input-with-suffix input { padding-right: 67px; }
@@ -908,6 +916,8 @@ body[data-theme="dark"] .address-suggestion strong { color: #f0e9fb; }
 body[data-theme="dark"] .address-suggestion span, body[data-theme="dark"] #address-status { color: #b7abc9; }
 body[data-theme="dark"] .address-suggestion:hover, body[data-theme="dark"] .address-suggestion:focus-visible { background: #3a2c50; }
 body[data-theme="dark"] .field-label input[type="file"]::file-selector-button { color: #f0e5ff; background: #4a3761; }
+body[data-theme="dark"] .password-toggle { color: #c4b8db; }
+body[data-theme="dark"] .password-toggle:hover { color: #fff; background: #3a2c50; }
 body[data-theme="dark"] #photo-status { color: #c2b5d5; }
 body[data-theme="dark"] .icon-button, body[data-theme="dark"] .map-menu-button, body[data-theme="dark"] .filter-chip, body[data-theme="dark"] .region-pill, body[data-theme="dark"] kbd { border-color: #4a3a5d; color: #d3c7e7; background: #261d36; }
 body[data-theme="dark"] .filter-menu-button.has-filter { border-color: #a58bd7; color: #f0e5ff; background: #4a3761; }
