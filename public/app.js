@@ -19,6 +19,16 @@ const LEGACY_STORAGE_KEYS = {
 };
 const FONT_THEMES = ["tender", "bubbly", "family", "cabin", "chic", "sunny"];
 const DEFAULT_TARGET_DATE = "2027-04-01";
+const WORLD_CLOCK_STORAGE_KEY = "nidailleurs.world-clocks.v1";
+const WORLD_CLOCK_WEATHER_REFRESH_INTERVAL = 15 * 60 * 1000;
+const DEFAULT_WORLD_CLOCKS = [
+  { id: "paris", city: "Paris", country: "France", timeZone: "Europe/Paris", latitude: 48.8566, longitude: 2.3522 },
+  { id: "lisbon", city: "Lisbonne", country: "Portugal", timeZone: "Europe/Lisbon", latitude: 38.7223, longitude: -9.1393 },
+  { id: "new-york", city: "New York", country: "États-Unis", timeZone: "America/New_York", latitude: 40.7128, longitude: -74.006 },
+  { id: "bangkok", city: "Bangkok", country: "Thaïlande", timeZone: "Asia/Bangkok", latitude: 13.7563, longitude: 100.5018 },
+  { id: "singapore", city: "Singapour", country: "Singapour", timeZone: "Asia/Singapore", latitude: 1.3521, longitude: 103.8198 },
+];
+const WORLD_CLOCK_FORMATTERS = new Map();
 const CALENDAR_EVENTS_PREVIEW_COUNT = 4;
 const PREPARATION_TASKS_PREVIEW_COUNT = 6;
 const PUBLIC_SHARE_URL = "https://nidailleurs.digitalblueskye.com/";
@@ -373,6 +383,15 @@ const elements = {
   themeToggle: document.querySelector("#theme-toggle"),
   themeStatus: document.querySelector("#theme-status"),
   backToTop: document.querySelector("#back-to-top"),
+  worldClockGrid: document.querySelector("#world-clock-grid"),
+  worldClockForm: document.querySelector("#world-clock-form"),
+  worldClockAddToggle: document.querySelector("#world-clock-add-toggle"),
+  worldClockCancel: document.querySelector("#world-clock-cancel"),
+  worldClockStatus: document.querySelector("#world-clock-status"),
+  worldClockCity: document.querySelector("#world-clock-city"),
+  worldClockCountry: document.querySelector("#world-clock-country"),
+  worldClockCitySuggestions: document.querySelector("#world-clock-city-suggestions"),
+  worldClockCountries: document.querySelector("#world-clock-countries"),
   filterMenuButton: document.querySelector("#filter-menu-button"),
   filterRow: document.querySelector("#listing-filter-options"),
   sortMenuButton: document.querySelector("#sort-button"),
@@ -385,6 +404,16 @@ const elements = {
   photoStatus: document.querySelector("#photo-status"),
   clearGalleryButton: document.querySelector("#clear-gallery-button"),
   photoEditorGallery: document.querySelector("#photo-editor-gallery"),
+  photoHoverPreview: document.querySelector("#photo-hover-preview"),
+  photoHoverImage: document.querySelector("#photo-hover-image"),
+  photoHoverCaption: document.querySelector("#photo-hover-caption"),
+  photoLightbox: document.querySelector("#photo-lightbox"),
+  photoLightboxClose: document.querySelector("#photo-lightbox-close"),
+  photoLightboxStage: document.querySelector("#photo-lightbox-stage"),
+  photoLightboxPrevious: document.querySelector("#photo-lightbox-previous"),
+  photoLightboxNext: document.querySelector("#photo-lightbox-next"),
+  photoLightboxImage: document.querySelector("#photo-lightbox-image"),
+  photoLightboxCaption: document.querySelector("#photo-lightbox-caption"),
   error: document.querySelector("#form-error"),
   saveButton: document.querySelector("#save-listing-button"),
   globeLoading: document.querySelector("#map-loading"),
@@ -549,9 +578,20 @@ let previousCountdownParts = null;
 let technicalModalTrigger = null;
 let editingListingId = null;
 let editorPhotos = [];
-let editorCoverPhotoIndex = 0;
+let photoLightboxTrigger = null;
+let lightboxPhotos = [];
+let lightboxPhotoIndex = 0;
+let lightboxPhotoTitle = "";
 let photoImportToken = 0;
 let photoImportInProgress = false;
+let worldClocks = readWorldClocks();
+let lastWorldClockWeatherRefresh = 0;
+let worldClockWeatherRefreshPromise = null;
+let worldClockSearchTimer = 0;
+let worldClockSearchController = null;
+let worldClockSearchToken = 0;
+let worldClockSearchResults = [];
+let selectedWorldClockLocation = null;
 let confirmResolver = null;
 let confirmTrigger = null;
 let lastRoadmapDate = "";
@@ -1888,12 +1928,77 @@ function getListingPhotos(listing) {
   return [...new Set([imageUrlFromInput(listing.imageUrl), safeLocalImageData(listing.imageData)].filter(Boolean))];
 }
 
+function showPhotoHoverPreview(source, caption) {
+  if (!source || elements.photoLightbox.open) return;
+  elements.photoHoverImage.src = source;
+  elements.photoHoverImage.alt = caption;
+  elements.photoHoverCaption.textContent = caption;
+  elements.photoHoverPreview.hidden = false;
+}
+
+function hidePhotoHoverPreview() {
+  elements.photoHoverPreview.hidden = true;
+  elements.photoHoverImage.removeAttribute("src");
+  elements.photoHoverCaption.textContent = "";
+}
+
+function renderPhotoLightboxImage() {
+  const source = lightboxPhotos[lightboxPhotoIndex];
+  if (!source) return;
+  const caption = lightboxPhotoTitle
+    ? `Photo ${lightboxPhotoIndex + 1} de ${lightboxPhotos.length} · ${lightboxPhotoTitle}`
+    : `Photo ${lightboxPhotoIndex + 1} de ${lightboxPhotos.length}`;
+  elements.photoLightboxStage.classList.toggle("has-multiple", lightboxPhotos.length > 1);
+  elements.photoLightboxPrevious.hidden = lightboxPhotos.length < 2;
+  elements.photoLightboxNext.hidden = lightboxPhotos.length < 2;
+  elements.photoLightboxImage.src = source;
+  elements.photoLightboxImage.alt = caption;
+  elements.photoLightboxCaption.textContent = caption;
+}
+
+function openPhotoLightbox(photos, index, title = "") {
+  if (!Array.isArray(photos) || !photos.length || elements.photoLightbox.open) return;
+  lightboxPhotos = photos.filter(Boolean);
+  if (!lightboxPhotos.length) return;
+  lightboxPhotoIndex = Math.max(0, Math.min(lightboxPhotos.length - 1, Number(index) || 0));
+  lightboxPhotoTitle = String(title || "").trim();
+  hidePhotoHoverPreview();
+  photoLightboxTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  renderPhotoLightboxImage();
+  elements.photoLightbox.showModal();
+  elements.photoLightboxClose.focus();
+}
+
+function showAdjacentLightboxPhoto(direction) {
+  if (lightboxPhotos.length < 2) return;
+  lightboxPhotoIndex = (lightboxPhotoIndex + direction + lightboxPhotos.length) % lightboxPhotos.length;
+  renderPhotoLightboxImage();
+}
+
+function closePhotoLightbox() {
+  if (elements.photoLightbox.open) elements.photoLightbox.close();
+}
+
+function handlePhotoPreviewPointerOver(event) {
+  const button = event.target instanceof Element ? event.target.closest("[data-photo-preview]") : null;
+  const relatedTarget = event.relatedTarget instanceof Node ? event.relatedTarget : null;
+  if (!button || (relatedTarget && button.contains(relatedTarget))) return;
+  const image = button.querySelector("img");
+  if (image) showPhotoHoverPreview(image.currentSrc || image.src, button.dataset.photoPreviewCaption || "Photo du logement");
+}
+
+function handlePhotoPreviewPointerOut(event) {
+  const button = event.target instanceof Element ? event.target.closest("[data-photo-preview]") : null;
+  const relatedTarget = event.relatedTarget instanceof Node ? event.relatedTarget : null;
+  if (!button || (relatedTarget && button.contains(relatedTarget))) return;
+  hidePhotoHoverPreview();
+}
+
 function renderPhotoEditor() {
   elements.photoEditorGallery.innerHTML = editorPhotos.map((source, index) => `
     <div class="photo-editor-item">
-      <button type="button" class="photo-cover-button ${index === editorCoverPhotoIndex ? "selected" : ""}" data-editor-photo-cover="${index}" aria-label="Choisir la photo ${index + 1} comme photo principale">
+      <button type="button" class="photo-editor-preview-button" data-photo-preview data-photo-preview-caption="Photo ${index + 1}" data-editor-photo-preview="${index}" aria-label="Agrandir la photo ${index + 1}">
         <img src="${safeText(source)}" alt="" loading="lazy" referrerpolicy="no-referrer" />
-        ${index === editorCoverPhotoIndex ? "<span>Principale</span>" : ""}
       </button>
       <button type="button" class="photo-remove-button" data-editor-photo-remove="${index}" aria-label="Retirer la photo ${index + 1}">×</button>
     </div>
@@ -1913,7 +2018,6 @@ function addPhotoLink() {
   }
   if (!editorPhotos.includes(photo)) {
     editorPhotos.push(photo);
-    if (editorPhotos.length === 1) editorCoverPhotoIndex = 0;
     renderPhotoEditor();
   }
   input.value = "";
@@ -1927,17 +2031,14 @@ function handlePhotoEditorGalleryClick(event) {
     const index = Number(removeButton.dataset.editorPhotoRemove);
     if (!Number.isInteger(index) || index < 0 || index >= editorPhotos.length) return;
     editorPhotos.splice(index, 1);
-    if (index < editorCoverPhotoIndex) editorCoverPhotoIndex -= 1;
-    else if (index === editorCoverPhotoIndex) editorCoverPhotoIndex = Math.min(index, editorPhotos.length - 1);
     renderPhotoEditor();
     return;
   }
-  const coverButton = event.target.closest("[data-editor-photo-cover]");
-  if (!coverButton) return;
-  const index = Number(coverButton.dataset.editorPhotoCover);
+  const previewButton = event.target.closest("[data-editor-photo-preview]");
+  if (!previewButton) return;
+  const index = Number(previewButton.dataset.editorPhotoPreview);
   if (!Number.isInteger(index) || index < 0 || index >= editorPhotos.length) return;
-  editorCoverPhotoIndex = index;
-  renderPhotoEditor();
+  openPhotoLightbox(editorPhotos, index, elements.form.elements.title.value.trim());
 }
 
 async function importPhotos() {
@@ -1956,7 +2057,6 @@ async function importPhotos() {
         if (request !== photoImportToken || !elements.modal.classList.contains("open")) return;
         if (!editorPhotos.includes(imageData)) {
           editorPhotos.push(imageData);
-          if (editorPhotos.length === 1) editorCoverPhotoIndex = 0;
         }
       } catch (error) {
         failures.push(`${file.name} : ${error instanceof Error ? error.message : "photo impossible à préparer"}`);
@@ -2065,6 +2165,465 @@ function renderStats() {
     if (count) count.textContent = listings.filter((item) => item.status === status).length;
   });
   document.querySelector("#filter-favorite-count").textContent = listings.filter((item) => item.favorite).length;
+}
+
+function defaultWorldClocks() {
+  return DEFAULT_WORLD_CLOCKS.map((clock) => ({ ...clock }));
+}
+
+function isValidWorldClockTimeZone(timeZone) {
+  try {
+    new Intl.DateTimeFormat("fr-FR", { timeZone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function isValidWorldClockLocation(location) {
+  return Boolean(location && typeof location.name === "string" && location.name.trim()
+    && typeof location.timezone === "string" && isValidWorldClockTimeZone(location.timezone)
+    && Number.isFinite(Number(location.latitude)) && Math.abs(Number(location.latitude)) <= 90
+    && Number.isFinite(Number(location.longitude)) && Math.abs(Number(location.longitude)) <= 180);
+}
+
+function readWorldClocks() {
+  try {
+    const stored = localStorage.getItem(WORLD_CLOCK_STORAGE_KEY);
+    if (stored === null) return defaultWorldClocks();
+    const parsed = JSON.parse(stored);
+    if (!Array.isArray(parsed)) return defaultWorldClocks();
+    return parsed.flatMap((clock) => {
+      if (!clock || typeof clock !== "object"
+        || typeof clock.id !== "string" || typeof clock.city !== "string" || !clock.city.trim()
+        || typeof clock.country !== "string" || !clock.country.trim()
+        || typeof clock.timeZone !== "string" || !isValidWorldClockTimeZone(clock.timeZone)) return [];
+      const latitude = clock.latitude === null || clock.latitude === undefined ? null : Number(clock.latitude);
+      const longitude = clock.longitude === null || clock.longitude === undefined ? null : Number(clock.longitude);
+      return [{
+        id: clock.id.slice(0, 80),
+        city: clock.city.trim().slice(0, 60),
+        country: clock.country.trim().slice(0, 60),
+        timeZone: clock.timeZone.trim().slice(0, 100),
+        latitude: Number.isFinite(latitude) && Math.abs(latitude) <= 90 ? latitude : null,
+        longitude: Number.isFinite(longitude) && Math.abs(longitude) <= 180 ? longitude : null,
+      }];
+    });
+  } catch {
+    return defaultWorldClocks();
+  }
+}
+
+function getWorldClockFormatters(timeZone) {
+  if (!WORLD_CLOCK_FORMATTERS.has(timeZone)) {
+    WORLD_CLOCK_FORMATTERS.set(timeZone, {
+      time: new Intl.DateTimeFormat("fr-FR", { timeZone, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }),
+      date: new Intl.DateTimeFormat("fr-FR", { timeZone, weekday: "short", day: "numeric", month: "short" }),
+      offset: new Intl.DateTimeFormat("en-GB", { timeZone, timeZoneName: "short" }),
+    });
+  }
+  return WORLD_CLOCK_FORMATTERS.get(timeZone);
+}
+
+function getWorldClockWeekForecastUrl(clock) {
+  const url = new URL("https://www.google.com/search");
+  url.searchParams.set("q", `météo ${clock.city} ${clock.country} 7 jours`);
+  return url.href;
+}
+
+function renderWorldClocks() {
+  elements.worldClockGrid.innerHTML = worldClocks.length
+    ? worldClocks.map((clock) => `
+      <article class="world-clock-card" data-world-clock="${safeText(clock.timeZone)}" data-world-clock-id="${safeText(clock.id)}" aria-label="Heure actuelle à ${safeText(clock.city)}, ${safeText(clock.country)}">
+        <div class="world-clock-card-heading">
+          <div><strong>${safeText(clock.city)}</strong><span>${safeText(clock.country)}</span></div>
+          <button type="button" class="world-clock-remove" data-remove-world-clock="${safeText(clock.id)}" aria-label="Retirer l’horloge de ${safeText(clock.city)}">×</button>
+        </div>
+        <time class="world-clock-time" data-clock-time></time>
+        <div class="world-clock-footer"><span data-clock-date></span><span data-clock-offset></span></div>
+        <div class="world-clock-weather" data-clock-weather role="status" aria-live="polite" aria-label="${safeText(clock.weather?.ariaLabel || "Météo en cours de chargement")}">
+          <span class="world-clock-weather-icon" data-weather-icon aria-hidden="true">${safeText(clock.weather?.icon || "⏳")}</span>
+          <span data-weather-summary>${safeText(clock.weather?.summary || "Météo en route…")}</span>
+        </div>
+        <a class="world-clock-week-link" href="${safeText(getWorldClockWeekForecastUrl(clock))}" target="_blank" rel="noopener noreferrer" aria-label="Voir la météo sur sept jours pour ${safeText(clock.city)}, ${safeText(clock.country)}">Météo sur 7 jours ↗</a>
+      </article>
+    `).join("")
+    : '<p class="world-clock-empty">Tes horloges sont au repos. Ajoute une ville quand tu veux.</p>';
+  updateWorldClocks();
+}
+
+function updateWorldClocks() {
+  const now = new Date();
+  document.querySelectorAll(".world-clock-card[data-world-clock]").forEach((card) => {
+    const formatters = getWorldClockFormatters(card.dataset.worldClock);
+    const time = card.querySelector("[data-clock-time]");
+    const date = card.querySelector("[data-clock-date]");
+    const offset = card.querySelector("[data-clock-offset]");
+    if (time) {
+      time.dateTime = now.toISOString();
+      time.textContent = formatters.time.format(now);
+    }
+    if (date) date.textContent = formatters.date.format(now);
+    if (offset) {
+      const zone = formatters.offset.formatToParts(now).find((part) => part.type === "timeZoneName")?.value || "";
+      offset.textContent = zone.replace(/^GMT/, "UTC");
+    }
+  });
+}
+
+function saveWorldClocks() {
+  try {
+    const savedClocks = worldClocks.map(({ id, city, country, timeZone, latitude, longitude }) => ({
+      id, city, country, timeZone, latitude, longitude,
+    }));
+    localStorage.setItem(WORLD_CLOCK_STORAGE_KEY, JSON.stringify(savedClocks));
+    return true;
+  } catch {
+    elements.worldClockStatus.textContent = "Le navigateur n’a pas pu enregistrer tes horloges. Libère un peu d’espace puis réessaie.";
+    return false;
+  }
+}
+
+async function searchOpenMeteoLocations(name, count, signal) {
+  const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
+  url.searchParams.set("name", name);
+  url.searchParams.set("count", String(count));
+  url.searchParams.set("language", "fr");
+  url.searchParams.set("format", "json");
+  const response = await fetch(url, signal ? { signal } : undefined);
+  if (!response.ok) throw new Error("La recherche de cette ville est momentanément indisponible.");
+  const result = await response.json();
+  return Array.isArray(result.results) ? result.results : [];
+}
+
+function normalizeWorldClockSearchText(value) {
+  return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+}
+
+async function geocodeWorldClockLocation(city, country) {
+  const locations = await searchOpenMeteoLocations(`${city}, ${country}`, 10);
+  if (!locations.length) throw new Error("Ville introuvable. Vérifie son nom et son pays.");
+  const normalizedCountry = normalizeWorldClockSearchText(country);
+  const location = locations.find((item) => (
+    normalizeWorldClockSearchText(item.country) === normalizedCountry
+    || normalizeWorldClockSearchText(item.country_code) === normalizedCountry
+  )) || locations[0];
+  if (!isValidWorldClockLocation(location)) {
+    throw new Error("Le fuseau ou les coordonnées de cette ville n’ont pas pu être déterminés.");
+  }
+  return location;
+}
+
+function populateWorldClockCountries() {
+  const countries = new Set(DEFAULT_WORLD_CLOCKS.map((clock) => clock.country));
+  TRAVEL_COUNTRY_REGIONS.forEach((region) => region.countries.forEach((country) => countries.add(country.name)));
+  elements.worldClockCountries.innerHTML = [...countries]
+    .sort((first, second) => first.localeCompare(second, "fr"))
+    .map((country) => `<option value="${safeText(country)}"></option>`)
+    .join("");
+}
+
+function hideWorldClockCitySuggestions() {
+  window.clearTimeout(worldClockSearchTimer);
+  worldClockSearchToken += 1;
+  worldClockSearchController?.abort();
+  worldClockSearchController = null;
+  worldClockSearchResults = [];
+  elements.worldClockCitySuggestions.hidden = true;
+  elements.worldClockCitySuggestions.replaceChildren();
+  elements.worldClockCity.setAttribute("aria-expanded", "false");
+}
+
+function renderWorldClockCitySuggestions(locations, query) {
+  worldClockSearchResults = locations;
+  if (!locations.length) {
+    elements.worldClockCitySuggestions.innerHTML = '<div class="world-clock-suggestion-empty">Aucune ville trouvée pour cette recherche.</div>';
+  } else {
+    elements.worldClockCitySuggestions.innerHTML = locations.map((location, index) => {
+      const details = [location.admin1, location.country].filter(Boolean).join(" · ");
+      return `
+        <button type="button" class="world-clock-city-suggestion" role="option" aria-selected="false" data-world-clock-location="${index}">
+          <strong>${safeText(location.name || query)}</strong>
+          <span>${safeText(details || location.country_code || location.timezone || "")}</span>
+        </button>
+      `;
+    }).join("");
+  }
+  elements.worldClockCitySuggestions.hidden = false;
+  elements.worldClockCity.setAttribute("aria-expanded", "true");
+}
+
+async function searchWorldClockLocations(query, country, token) {
+  const controller = new AbortController();
+  worldClockSearchController = controller;
+  elements.worldClockCitySuggestions.innerHTML = '<div class="world-clock-suggestion-empty">Recherche des villes…</div>';
+  elements.worldClockCitySuggestions.hidden = false;
+  elements.worldClockCity.setAttribute("aria-expanded", "true");
+  try {
+    const locations = (await searchOpenMeteoLocations(country ? `${query}, ${country}` : query, 8, controller.signal))
+      .filter(isValidWorldClockLocation);
+    if (token !== worldClockSearchToken) return;
+    renderWorldClockCitySuggestions(locations, query);
+  } catch (error) {
+    if (error?.name === "AbortError") return;
+    if (token !== worldClockSearchToken) return;
+    worldClockCitySuggestionsMessage(error instanceof Error ? error.message : "Suggestions momentanément indisponibles.");
+  } finally {
+    if (token === worldClockSearchToken) worldClockSearchController = null;
+  }
+}
+
+function worldClockCitySuggestionsMessage(message) {
+  elements.worldClockCitySuggestions.innerHTML = `<div class="world-clock-suggestion-empty">${safeText(message)}</div>`;
+  elements.worldClockCitySuggestions.hidden = false;
+  elements.worldClockCity.setAttribute("aria-expanded", "true");
+}
+
+function scheduleWorldClockLocationSearch() {
+  selectedWorldClockLocation = null;
+  elements.worldClockStatus.textContent = "";
+  const token = ++worldClockSearchToken;
+  window.clearTimeout(worldClockSearchTimer);
+  worldClockSearchController?.abort();
+  worldClockSearchController = null;
+  const query = elements.worldClockCity.value.trim();
+  if (query.length < 2) {
+    hideWorldClockCitySuggestions();
+    return;
+  }
+  worldClockSearchResults = [];
+  elements.worldClockCitySuggestions.innerHTML = '<div class="world-clock-suggestion-empty">Recherche des villes…</div>';
+  elements.worldClockCitySuggestions.hidden = false;
+  elements.worldClockCity.setAttribute("aria-expanded", "true");
+  worldClockSearchTimer = window.setTimeout(
+    () => void searchWorldClockLocations(query, elements.worldClockCountry.value.trim(), token),
+    300,
+  );
+}
+
+function handleWorldClockCitySuggestionClick(event) {
+  const button = event.target instanceof Element ? event.target.closest("[data-world-clock-location]") : null;
+  if (!button) return;
+  const location = worldClockSearchResults[Number(button.dataset.worldClockLocation)];
+  if (!location) return;
+  selectedWorldClockLocation = {
+    ...location,
+    country: location.country || elements.worldClockCountry.value.trim(),
+  };
+  elements.worldClockCity.value = location.name || "";
+  elements.worldClockCountry.value = location.country || elements.worldClockCountry.value.trim();
+  hideWorldClockCitySuggestions();
+  elements.worldClockCity.focus();
+}
+
+function handleWorldClockCityKeydown(event) {
+  if (event.key === "Escape") {
+    hideWorldClockCitySuggestions();
+    return;
+  }
+  if (elements.worldClockCitySuggestions.hidden) return;
+  if (event.key === "ArrowDown") {
+    event.preventDefault();
+    elements.worldClockCitySuggestions.querySelector("[data-world-clock-location]")?.focus();
+  } else if (event.key === "Enter") {
+    const option = elements.worldClockCitySuggestions.querySelector("[data-world-clock-location]:focus")
+      || elements.worldClockCitySuggestions.querySelector("[data-world-clock-location]");
+    if (option) {
+      event.preventDefault();
+      option.click();
+    }
+  }
+}
+
+function handleWorldClockSuggestionKeydown(event) {
+  if (event.key === "Escape") {
+    hideWorldClockCitySuggestions();
+    elements.worldClockCity.focus();
+    return;
+  }
+  if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+  const options = [...elements.worldClockCitySuggestions.querySelectorAll("[data-world-clock-location]")];
+  const currentIndex = options.indexOf(document.activeElement);
+  const nextIndex = event.key === "ArrowDown"
+    ? Math.min(options.length - 1, currentIndex + 1)
+    : Math.max(0, currentIndex - 1);
+  if (options[nextIndex]) {
+    event.preventDefault();
+    options[nextIndex].focus();
+  }
+}
+
+function describeWeatherCode(value) {
+  const code = Number(value);
+  const conditions = new Map([
+    [0, ["☀️", "Ciel dégagé"]],
+    [1, ["🌤️", "Peu nuageux"]],
+    [2, ["⛅", "Éclaircies"]],
+    [3, ["☁️", "Couvert"]],
+    [45, ["☁️", "Brouillard"]],
+    [48, ["☁️", "Brouillard givrant"]],
+    [51, ["🌦️", "Bruine légère"]],
+    [53, ["🌦️", "Bruine"]],
+    [55, ["🌧️", "Bruine dense"]],
+    [56, ["🌧️", "Bruine verglaçante"]],
+    [57, ["🌧️", "Bruine verglaçante dense"]],
+    [61, ["🌦️", "Pluie légère"]],
+    [63, ["🌧️", "Pluie modérée"]],
+    [65, ["🌧️", "Forte pluie"]],
+    [66, ["🌧️", "Pluie verglaçante"]],
+    [67, ["🌧️", "Forte pluie verglaçante"]],
+    [71, ["🌨️", "Neige légère"]],
+    [73, ["🌨️", "Neige modérée"]],
+    [75, ["❄️", "Forte neige"]],
+    [77, ["🌨️", "Grains de neige"]],
+    [80, ["🌦️", "Averses légères"]],
+    [81, ["🌧️", "Averses"]],
+    [82, ["🌧️", "Fortes averses"]],
+    [85, ["🌨️", "Averses de neige"]],
+    [86, ["❄️", "Fortes averses de neige"]],
+    [95, ["⛈️", "Orage"]],
+    [96, ["⛈️", "Orage et grêle"]],
+    [99, ["⛈️", "Orage et forte grêle"]],
+  ]);
+  return conditions.get(code) || ["🌤️", "Temps variable"];
+}
+
+function setWorldClockWeather(clock, iconText, summaryText, accessibleSummary) {
+  clock.weather = { icon: iconText, summary: summaryText, ariaLabel: accessibleSummary };
+  const card = [...elements.worldClockGrid.querySelectorAll(".world-clock-card")]
+    .find((item) => item.dataset.worldClockId === clock.id);
+  const weather = card?.querySelector("[data-clock-weather]");
+  const icon = weather?.querySelector("[data-weather-icon]");
+  const summary = weather?.querySelector("[data-weather-summary]");
+  if (!weather || !icon || !summary) return;
+  icon.textContent = iconText;
+  summary.textContent = summaryText;
+  weather.setAttribute("aria-label", accessibleSummary);
+}
+
+async function loadWorldClockWeather(clock) {
+  if (!worldClocks.some((item) => item.id === clock.id)) return;
+  if (!Number.isFinite(clock.latitude) || !Number.isFinite(clock.longitude)) {
+    setWorldClockWeather(clock, "🌦️", "Météo indisponible", "La météo n’est pas disponible pour cette ville.");
+    return;
+  }
+
+  setWorldClockWeather(clock, "⏳", "Météo en route…", "Météo en cours de chargement.");
+  try {
+    const url = new URL("https://api.open-meteo.com/v1/forecast");
+    url.searchParams.set("latitude", String(clock.latitude));
+    url.searchParams.set("longitude", String(clock.longitude));
+    url.searchParams.set("current", "temperature_2m,apparent_temperature,weather_code");
+    url.searchParams.set("temperature_unit", "celsius");
+    url.searchParams.set("timezone", clock.timeZone);
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`Open-Meteo a répondu ${response.status}.`);
+    const result = await response.json();
+    const current = result.current;
+    if (!current || !Number.isFinite(Number(current.temperature_2m))) {
+      throw new Error("La météo reçue est incomplète.");
+    }
+    if (!worldClocks.some((item) => item.id === clock.id)) return;
+    const [weatherIcon, description] = describeWeatherCode(current.weather_code);
+    const temperature = Math.round(Number(current.temperature_2m));
+    const apparent = current.apparent_temperature === null || current.apparent_temperature === undefined
+      ? Number.NaN
+      : Number(current.apparent_temperature);
+    const feelsLike = Number.isFinite(apparent) && Math.abs(Math.round(apparent) - temperature) >= 3
+      ? ` · ressenti ${Math.round(apparent)}°C`
+      : "";
+    setWorldClockWeather(clock, weatherIcon, `${temperature}°C · ${description}${feelsLike}`, `Météo actuelle : ${temperature} degrés Celsius, ${description}${feelsLike}.`);
+  } catch {
+    if (!worldClocks.some((item) => item.id === clock.id)) return;
+    setWorldClockWeather(clock, "🌦️", "Météo indisponible", "La météo est momentanément indisponible.");
+  }
+}
+
+async function refreshWorldClockWeather() {
+  const now = Date.now();
+  if (worldClockWeatherRefreshPromise || now - lastWorldClockWeatherRefresh < WORLD_CLOCK_WEATHER_REFRESH_INTERVAL) return;
+  lastWorldClockWeatherRefresh = now;
+  worldClockWeatherRefreshPromise = Promise.all(worldClocks.map(loadWorldClockWeather))
+    .finally(() => { worldClockWeatherRefreshPromise = null; });
+  await worldClockWeatherRefreshPromise;
+}
+
+function toggleWorldClockForm(open) {
+  elements.worldClockForm.hidden = !open;
+  elements.worldClockAddToggle.setAttribute("aria-expanded", String(open));
+  elements.worldClockStatus.textContent = "";
+  selectedWorldClockLocation = null;
+  hideWorldClockCitySuggestions();
+  if (open) elements.worldClockForm.elements.city.focus();
+  else elements.worldClockForm.reset();
+}
+
+async function handleWorldClockFormSubmit(event) {
+  event.preventDefault();
+  const city = elements.worldClockForm.elements.city.value.trim();
+  const country = elements.worldClockForm.elements.country.value.trim();
+  const submit = elements.worldClockForm.querySelector('button[type="submit"]');
+  if (!city || !country) {
+    elements.worldClockStatus.textContent = "Indique la ville et le pays pour continuer.";
+    return;
+  }
+  submit.disabled = true;
+  elements.worldClockStatus.textContent = `On cherche ${city}, ${country}…`;
+  try {
+    const selectionMatches = selectedWorldClockLocation
+      && normalizeWorldClockSearchText(selectedWorldClockLocation.name) === normalizeWorldClockSearchText(city)
+      && normalizeWorldClockSearchText(selectedWorldClockLocation.country || country) === normalizeWorldClockSearchText(country);
+    const location = selectionMatches
+      ? selectedWorldClockLocation
+      : await geocodeWorldClockLocation(city, country);
+    const nextClock = {
+      id: crypto.randomUUID(),
+      city: String(location.name || city).slice(0, 60),
+      country: String(location.country || country).slice(0, 60),
+      timeZone: String(location.timezone),
+      latitude: Number(location.latitude),
+      longitude: Number(location.longitude),
+    };
+    const duplicate = worldClocks.some((clock) => (
+      normalizeWorldClockSearchText(clock.city) === normalizeWorldClockSearchText(nextClock.city)
+      && normalizeWorldClockSearchText(clock.country) === normalizeWorldClockSearchText(nextClock.country)
+    ));
+    if (duplicate) {
+      elements.worldClockStatus.textContent = `${nextClock.city} est déjà dans tes horloges.`;
+      return;
+    }
+    worldClocks.push(nextClock);
+    if (!saveWorldClocks()) {
+      worldClocks.pop();
+      return;
+    }
+    renderWorldClocks();
+    toggleWorldClockForm(false);
+    elements.worldClockStatus.textContent = `${nextClock.city}, ${nextClock.country} a rejoint tes horloges.`;
+    elements.worldClockAddToggle.focus();
+    void loadWorldClockWeather(nextClock);
+  } catch (error) {
+    elements.worldClockStatus.textContent = error instanceof Error
+      ? error.message
+      : "La ville n’a pas pu être localisée. Réessaie.";
+  } finally {
+    submit.disabled = false;
+  }
+}
+
+function handleWorldClockGridClick(event) {
+  const button = event.target instanceof Element ? event.target.closest("[data-remove-world-clock]") : null;
+  if (!button) return;
+  const index = worldClocks.findIndex((clock) => clock.id === button.dataset.removeWorldClock);
+  if (index < 0) return;
+  const [removed] = worldClocks.splice(index, 1);
+  if (!saveWorldClocks()) {
+    worldClocks.splice(index, 0, removed);
+    renderWorldClocks();
+    return;
+  }
+  renderWorldClocks();
+  elements.worldClockStatus.textContent = `${removed.city} a été retirée de tes horloges.`;
 }
 
 function scrollToElement(element, focusTarget = null) {
@@ -2191,32 +2750,25 @@ function renderDetail() {
 
   const statusOptions = Object.entries(STATUS).map(([key, label]) => `<option value="${key}" ${listing.status === key ? "selected" : ""}>${safeText(label)}</option>`).join("");
   const photoSources = getListingPhotos(listing);
-  const coverPhotoIndex = photoSources.length
-    ? Math.max(0, Math.min(photoSources.length - 1, Number(listing.coverPhotoIndex) || 0))
-    : 0;
-  const imageSource = photoSources[coverPhotoIndex] || "";
-  const photoMarkup = imageSource
-    ? `<img class="detail-preview-image" data-preview-image src="${safeText(imageSource)}" alt="Photo d’aperçu : ${safeText(listing.title)}" loading="lazy" referrerpolicy="no-referrer" />`
-    : "";
-  const photoPlaceholder = `
-    <div class="detail-photo-placeholder" ${imageSource ? "hidden" : ""} aria-hidden="true">
-      <svg viewBox="0 0 64 64"><path d="m8 31 24-19 24 19v22H37V39H27v14H8z" /><path d="M4 32 32 9l28 23" /><path d="M46 20v-7h6v12" /><circle cx="48" cy="35" r="3" /></svg>
-    </div>`;
-  const photoGallery = photoSources.length > 1 ? `
-    <div class="photo-gallery" role="group" aria-label="Galerie de photos">
+  const photoGallery = photoSources.length ? `
+    <div class="photo-gallery" role="group" aria-label="Galerie de photos de ${safeText(listing.title)}">
       ${photoSources.map((photo, index) => `
-        <button type="button" class="photo-gallery-thumb ${index === coverPhotoIndex ? "active" : ""}" data-gallery-photo-index="${index}" aria-label="Afficher la photo ${index + 1}" aria-pressed="${index === coverPhotoIndex}">
+        <button type="button" class="photo-gallery-thumb" data-photo-preview data-photo-preview-caption="Photo ${index + 1} de ${safeText(listing.title)}" data-gallery-photo-index="${index}" aria-label="Agrandir la photo ${index + 1} de ${safeText(listing.title)}">
           <img src="${safeText(photo)}" alt="" loading="lazy" referrerpolicy="no-referrer" />
         </button>
       `).join("")}
-    </div>` : "";
+    </div>
+  ` : `
+    <div class="photo-gallery-empty">
+      <span class="photo-gallery-empty-icon" aria-hidden="true">⌂</span>
+      <span>Aucune photo dans cette fiche pour le moment.</span>
+    </div>`;
   const messageTemplates = profile.templates.map((template) => `
     <option value="${safeText(template.id)}">${safeText(template.name)}</option>
   `).join("");
   const initialMessage = profile.templates[0] ? fillMessageTemplate(profile.templates[0].body, listing) : "";
   elements.detail.innerHTML = `
     <div class="detail-full">
-      <div class="detail-photo ${imageSource ? "has-image" : ""}">${photoMarkup}${photoPlaceholder}</div>
       ${photoGallery}
       <div class="detail-tag-row"><span class="detail-type">${safeText(listing.type || "Logement")} · Ajouté le ${new Date(listing.createdAt).toLocaleDateString("fr-FR")}</span><span class="status-badge status-${safeText(listing.status)}">${safeText(STATUS[listing.status] || STATUS.saved)}</span></div>
       <h3 class="detail-title">${safeText(listing.title)}</h3>
@@ -2862,8 +3414,7 @@ function renderMapTooltip(point) {
     return;
   }
   const photos = getListingPhotos(listing);
-  const coverIndex = Math.max(0, Math.min(photos.length - 1, Number(listing.coverPhotoIndex) || 0));
-  const photo = photos[coverIndex] || "";
+  const photo = photos[0] || "";
   const location = [listing.city, listing.country].filter(Boolean).join(", ");
   elements.tooltip.innerHTML = `
     <button type="button" class="map-tooltip-card" data-map-tooltip-listing="${safeText(listing.id)}" aria-label="Ouvrir la fiche de ${safeText(listing.title)}">
@@ -2892,9 +3443,6 @@ function openModal(listingToEdit = null) {
   photoImportInProgress = false;
   elements.saveButton.disabled = false;
   editorPhotos = listingToEdit ? getListingPhotos(listingToEdit) : [];
-  editorCoverPhotoIndex = Number.isInteger(listingToEdit?.coverPhotoIndex)
-    ? Math.max(0, Math.min(editorPhotos.length - 1, listingToEdit.coverPhotoIndex))
-    : 0;
   elements.error.textContent = "";
   elements.error.classList.remove("visible");
   elements.form.reset();
@@ -2965,7 +3513,6 @@ function closeModal(force = false) {
   elements.saveButton.innerHTML = '<span class="plus-icon">+</span> Placer sur le globe';
   editingListingId = null;
   editorPhotos = [];
-  editorCoverPhotoIndex = 0;
 }
 
 function openTechnicalModal() {
@@ -3153,10 +3700,7 @@ async function handleSubmit(event) {
   }
 
   const photos = [...new Set(editorPhotos)];
-  const coverPhotoIndex = photos.length
-    ? Math.max(0, Math.min(photos.length - 1, editorCoverPhotoIndex))
-    : 0;
-  const coverPhoto = photos[coverPhotoIndex] || "";
+  const firstPhoto = photos[0] || "";
   const fields = {
     title,
     address,
@@ -3164,15 +3708,15 @@ async function handleSubmit(event) {
     type: String(formData.get("type") || "Appartement"),
     status: String(formData.get("status") || "saved"),
     url: link,
-    imageUrl: imageUrlFromInput(coverPhoto),
-    imageData: safeLocalImageData(coverPhoto),
+    imageUrl: imageUrlFromInput(firstPhoto),
+    imageData: safeLocalImageData(firstPhoto),
     photos,
-    coverPhotoIndex,
     notes: String(formData.get("notes") || "").trim(),
   };
 
   if (editingListing && address === editingListing.address) {
     const original = { ...editingListing };
+    delete editingListing.coverPhotoIndex;
     Object.assign(editingListing, fields);
     if (!saveListings()) {
       Object.assign(editingListing, original);
@@ -3304,21 +3848,7 @@ async function handleDetailClick(event) {
   if (galleryButton) {
     const listing = listings.find((item) => item.id === selectedId);
     const index = Number(galleryButton.dataset.galleryPhotoIndex);
-    const photo = listing && getListingPhotos(listing)[index];
-    if (!photo) return;
-    const image = elements.detail.querySelector("[data-preview-image]");
-    if (image) {
-      image.src = photo;
-      image.hidden = false;
-      image.parentElement.classList.add("has-image");
-      const placeholder = image.parentElement.querySelector(".detail-photo-placeholder");
-      if (placeholder) placeholder.hidden = true;
-    }
-    elements.detail.querySelectorAll("[data-gallery-photo-index]").forEach((button) => {
-      const selected = button === galleryButton;
-      button.classList.toggle("active", selected);
-      button.setAttribute("aria-pressed", String(selected));
-    });
+    if (listing && Number.isInteger(index)) openPhotoLightbox(getListingPhotos(listing), index, listing.title);
     return;
   }
   const editButton = event.target.closest("[data-edit-id]");
@@ -3394,9 +3924,8 @@ function eventDescription(event, listing = null) {
     if (Number(listing.rent) > 0) lines.push(`Loyer : ${formatPrice(listing.rent, listing.currency)}`);
     lines.push(`Statut : ${STATUS[listing.status] || STATUS.saved}`);
     if (listing.url) lines.push(`Annonce : ${safeHttpUrl(listing.url)}`);
-    const coverIndex = Number.isInteger(listing.coverPhotoIndex) ? listing.coverPhotoIndex : 0;
-    const photo = safeHttpUrl(getListingPhotos(listing)[coverIndex]);
-    if (photo) lines.push(`Photo d’aperçu : ${photo}`);
+    const photo = safeHttpUrl(getListingPhotos(listing)[0]);
+    if (photo) lines.push(`Photo de la galerie : ${photo}`);
   }
   return lines.join("\n");
 }
@@ -3595,10 +4124,7 @@ async function createCalendarShareCard() {
 
   const listing = listings.find((item) => item.id === shareListingId) || null;
   const photoSources = listing ? getListingPhotos(listing) : [];
-  const coverIndex = listing && Number.isInteger(listing.coverPhotoIndex)
-    ? Math.max(0, Math.min(photoSources.length - 1, listing.coverPhotoIndex))
-    : 0;
-  const photoSource = photoSources[coverIndex] || "";
+  const photoSource = photoSources[0] || "";
   const photo = await loadShareCardImage(photoSource);
   const gradient = context.createLinearGradient(0, 0, canvas.width, canvas.height);
   gradient.addColorStop(0, "#171020");
@@ -3959,13 +4485,30 @@ elements.shareCardWhatsApp.addEventListener("click", () => handleShareCardChanne
 elements.shareCardFacebook.addEventListener("click", () => handleShareCardChannel("facebook"));
 elements.shareCardInstagram.addEventListener("click", () => handleShareCardChannel("instagram"));
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") closeModal();
-  if (event.key === "Escape") closeTechnicalModal();
-  if (event.key === "Escape") settleConfirmation(false);
-  if (event.key === "Escape") closeShareCardPreview();
-  if (event.key === "Escape") closeFilterMenu();
-  if (event.key === "Escape") closeSortMenu();
-  if (event.key === "Escape") document.querySelector("#font-menu").open = false;
+  if (elements.photoLightbox.open && event.key === "ArrowLeft") {
+    event.preventDefault();
+    showAdjacentLightboxPhoto(-1);
+    return;
+  }
+  if (elements.photoLightbox.open && event.key === "ArrowRight") {
+    event.preventDefault();
+    showAdjacentLightboxPhoto(1);
+    return;
+  }
+  if (event.key === "Escape") {
+    if (elements.photoLightbox.open) {
+      event.preventDefault();
+      closePhotoLightbox();
+      return;
+    }
+    closeModal();
+    closeTechnicalModal();
+    settleConfirmation(false);
+    closeShareCardPreview();
+    closeFilterMenu();
+    closeSortMenu();
+    document.querySelector("#font-menu").open = false;
+  }
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
     event.preventDefault();
     elements.search.focus();
@@ -3995,6 +4538,18 @@ elements.addressSuggestions.addEventListener("click", (event) => {
 document.addEventListener("click", (event) => {
   if (!event.target.closest(".address-autocomplete")) hideAddressSuggestions();
 });
+elements.worldClockAddToggle.addEventListener("click", () => toggleWorldClockForm(elements.worldClockForm.hidden));
+elements.worldClockCancel.addEventListener("click", () => toggleWorldClockForm(false));
+elements.worldClockCity.addEventListener("input", scheduleWorldClockLocationSearch);
+elements.worldClockCountry.addEventListener("input", scheduleWorldClockLocationSearch);
+elements.worldClockCity.addEventListener("keydown", handleWorldClockCityKeydown);
+elements.worldClockCitySuggestions.addEventListener("click", handleWorldClockCitySuggestionClick);
+elements.worldClockCitySuggestions.addEventListener("keydown", handleWorldClockSuggestionKeydown);
+elements.worldClockForm.addEventListener("submit", handleWorldClockFormSubmit);
+elements.worldClockGrid.addEventListener("click", handleWorldClockGridClick);
+document.addEventListener("click", (event) => {
+  if (!event.target.closest(".world-clock-city-autocomplete")) hideWorldClockCitySuggestions();
+});
 elements.addPhotoLinkButton.addEventListener("click", addPhotoLink);
 elements.form.elements.imageUrl.addEventListener("keydown", (event) => {
   if (event.key === "Enter") {
@@ -4004,12 +4559,13 @@ elements.form.elements.imageUrl.addEventListener("keydown", (event) => {
 });
 elements.imageFile.addEventListener("change", importPhotos);
 elements.photoEditorGallery.addEventListener("click", handlePhotoEditorGalleryClick);
+elements.photoEditorGallery.addEventListener("pointerover", handlePhotoPreviewPointerOver);
+elements.photoEditorGallery.addEventListener("pointerout", handlePhotoPreviewPointerOut);
 elements.clearGalleryButton.addEventListener("click", () => {
   photoImportToken += 1;
   photoImportInProgress = false;
   elements.saveButton.disabled = false;
   editorPhotos = [];
-  editorCoverPhotoIndex = 0;
   elements.imageFile.value = "";
   elements.form.elements.imageUrl.value = "";
   renderPhotoEditor();
@@ -4054,13 +4610,28 @@ elements.list.addEventListener("keydown", (event) => {
 elements.search.addEventListener("input", renderList);
 elements.detail.addEventListener("change", handleDetailChange);
 elements.detail.addEventListener("click", handleDetailClick);
-elements.detail.addEventListener("error", (event) => {
-  const image = event.target;
-  if (!(image instanceof HTMLImageElement) || !image.matches("[data-preview-image]")) return;
-  image.hidden = true;
-  const placeholder = image.parentElement.querySelector(".detail-photo-placeholder");
-  if (placeholder) placeholder.hidden = false;
-}, true);
+elements.detail.addEventListener("pointerover", handlePhotoPreviewPointerOver);
+elements.detail.addEventListener("pointerout", handlePhotoPreviewPointerOut);
+elements.photoLightboxClose.addEventListener("click", closePhotoLightbox);
+elements.photoLightboxPrevious.addEventListener("click", () => showAdjacentLightboxPhoto(-1));
+elements.photoLightboxNext.addEventListener("click", () => showAdjacentLightboxPhoto(1));
+elements.photoLightbox.addEventListener("click", (event) => {
+  if (event.target === elements.photoLightbox) closePhotoLightbox();
+});
+elements.photoLightbox.addEventListener("close", () => {
+  hidePhotoHoverPreview();
+  lightboxPhotos = [];
+  lightboxPhotoIndex = 0;
+  lightboxPhotoTitle = "";
+  elements.photoLightboxStage.classList.remove("has-multiple");
+  elements.photoLightboxPrevious.hidden = true;
+  elements.photoLightboxNext.hidden = true;
+  elements.photoLightboxImage.removeAttribute("src");
+  elements.photoLightboxImage.alt = "";
+  elements.photoLightboxCaption.textContent = "";
+  if (photoLightboxTrigger?.isConnected) photoLightboxTrigger.focus();
+  photoLightboxTrigger = null;
+});
 document.querySelectorAll(".region-pill").forEach((button) => button.addEventListener("click", () => setRegion(button.dataset.region)));
 document.querySelectorAll(".filter-chip").forEach((button) => button.addEventListener("click", () => {
   activeFilter = button.dataset.statusFilter;
@@ -4357,6 +4928,8 @@ updateHeaderAvatar();
 updateAccountButton();
 renderHousingResources();
 renderTravelCountryTips();
+populateWorldClockCountries();
+renderWorldClocks();
 document.querySelectorAll("[data-destination-image]").forEach((image) => {
   image.addEventListener("error", () => {
     image.hidden = true;
@@ -4386,9 +4959,17 @@ try {
   document.body.dataset.fontTheme = "tender";
 }
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) renderCountdown();
+  if (!document.hidden) {
+    renderCountdown();
+    updateWorldClocks();
+    void refreshWorldClockWeather();
+  }
 });
 tickCountdown();
+updateWorldClocks();
+window.setInterval(updateWorldClocks, 1000);
+void refreshWorldClockWeather();
+window.setInterval(() => { void refreshWorldClockWeather(); }, WORLD_CLOCK_WEATHER_REFRESH_INTERVAL);
 updateBackToTop();
 initStreetMap();
 initGlobe();

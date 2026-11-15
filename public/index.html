@@ -77,29 +77,63 @@
       <main id="dashboard">
         <h1 class="visually-hidden">Nid’Ailleurs, ton prochain chez-toi</h1>
 
-        <section class="stats-row" aria-label="Résumé de la recherche">
-          <button type="button" class="stat-card stat-card-homes" data-stat-action="homes" aria-label="Afficher tous les logements repérés">
-            <span class="stat-icon stat-icon-blue" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z" /></svg>
-            </span>
-            <div><span class="stat-label">Logements repérés</span><strong id="stat-total">0</strong></div>
-          </button>
-          <button type="button" class="stat-card stat-card-applications" data-stat-action="applications" aria-label="Afficher les candidatures envoyées">
-            <span class="stat-icon stat-icon-lilac" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M8 3v3m8-3v3M4 9h16M6 5h12a2 2 0 0 1 2 2v12H4V7a2 2 0 0 1 2-2Z" /><path d="m9 15 2 2 4-4" /></svg>
-            </span>
-            <div><span class="stat-label">Candidatures envoyées</span><strong id="stat-applications">0</strong></div>
-          </button>
-          <button type="button" class="stat-card stat-card-visits" data-stat-action="visits" aria-label="Afficher les visites à venir">
-            <span class="stat-icon stat-icon-peach" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z" /><circle cx="12" cy="9" r="2.3" /></svg>
-            </span>
-            <div><span class="stat-label">Visites à venir</span><strong id="stat-visits">0</strong></div>
-          </button>
-          <button type="button" class="deadline-card stat-card-horizon" data-stat-action="horizon" aria-label="Voir le compte à rebours et choisir ma date cible">
-            <span class="deadline-sparkle" aria-hidden="true">✳</span>
-            <div><span class="stat-label">Mon horizon</span><strong id="stat-deadline">1er avril 2027</strong></div>
-          </button>
+        <section class="world-clock-section" aria-labelledby="world-clock-title">
+          <div class="world-clock-heading">
+            <div><span class="section-kicker">ICI, LÀ-BAS, ET ENTRE LES DEUX</span><h2 id="world-clock-title">Les heures de ton prochain nid</h2></div>
+            <div class="world-clock-heading-actions">
+              <p>Un petit tour d’horizon pour garder les fuseaux en tête.</p>
+              <button type="button" class="secondary-button world-clock-add-button" id="world-clock-add-toggle" aria-expanded="false" aria-controls="world-clock-form">+ Ajouter une horloge</button>
+            </div>
+          </div>
+          <form class="world-clock-form" id="world-clock-form" hidden>
+            <div class="world-clock-form-fields">
+              <div class="field-label world-clock-city-field">
+                <label for="world-clock-city">Ville</label>
+                <div class="world-clock-city-autocomplete">
+                  <input id="world-clock-city" name="city" type="text" maxlength="60" placeholder="Ex. Hô Chi Minh-Ville" required autocomplete="off" role="combobox" aria-haspopup="listbox" aria-autocomplete="list" aria-controls="world-clock-city-suggestions" aria-expanded="false" />
+                  <div class="world-clock-city-suggestions" id="world-clock-city-suggestions" role="listbox" aria-label="Villes correspondantes" hidden></div>
+                </div>
+              </div>
+              <div class="field-label">
+                <label for="world-clock-country">Pays</label>
+                <input id="world-clock-country" name="country" type="text" list="world-clock-countries" maxlength="60" placeholder="Ex. Vietnam" required autocomplete="off" />
+                <datalist id="world-clock-countries"></datalist>
+              </div>
+            </div>
+            <p class="world-clock-form-note">Tape les premières lettres de la ville pour voir des suggestions; le pays est proposé depuis le répertoire Nid’Ailleurs, ou tu peux le saisir librement.</p>
+            <div class="world-clock-form-actions">
+              <button type="button" class="secondary-button" id="world-clock-cancel">Annuler</button>
+              <button type="submit" class="primary-button">Ajouter cette horloge</button>
+            </div>
+          </form>
+          <p class="world-clock-status" id="world-clock-status" role="status" aria-live="polite"></p>
+          <div class="world-clock-grid" id="world-clock-grid">
+            <article class="world-clock-card" data-world-clock="Europe/Paris" aria-label="Heure actuelle à Paris, France">
+              <div><strong>Paris</strong><span>France</span></div>
+              <time class="world-clock-time" data-clock-time></time>
+              <div class="world-clock-footer"><span data-clock-date></span><span data-clock-offset></span></div>
+            </article>
+            <article class="world-clock-card" data-world-clock="Europe/Lisbon" aria-label="Heure actuelle à Lisbonne, Portugal">
+              <div><strong>Lisbonne</strong><span>Portugal</span></div>
+              <time class="world-clock-time" data-clock-time></time>
+              <div class="world-clock-footer"><span data-clock-date></span><span data-clock-offset></span></div>
+            </article>
+            <article class="world-clock-card" data-world-clock="America/New_York" aria-label="Heure actuelle à New York, États-Unis">
+              <div><strong>New York</strong><span>États-Unis</span></div>
+              <time class="world-clock-time" data-clock-time></time>
+              <div class="world-clock-footer"><span data-clock-date></span><span data-clock-offset></span></div>
+            </article>
+            <article class="world-clock-card" data-world-clock="Asia/Bangkok" aria-label="Heure actuelle à Bangkok, Thaïlande">
+              <div><strong>Bangkok</strong><span>Thaïlande</span></div>
+              <time class="world-clock-time" data-clock-time></time>
+              <div class="world-clock-footer"><span data-clock-date></span><span data-clock-offset></span></div>
+            </article>
+            <article class="world-clock-card" data-world-clock="Asia/Singapore" aria-label="Heure actuelle à Singapour">
+              <div><strong>Singapour</strong><span>Singapour</span></div>
+              <time class="world-clock-time" data-clock-time></time>
+              <div class="world-clock-footer"><span data-clock-date></span><span data-clock-offset></span></div>
+            </article>
+          </div>
         </section>
 
         <section class="workspace-grid">
@@ -163,6 +197,31 @@
               <div class="map-legend"><span><i class="legend-dot legend-pink"></i> Favori</span><span><i class="legend-dot legend-blue"></i> À suivre</span></div>
             </div>
           </section>
+        </section>
+
+        <section class="stats-row" aria-label="Résumé de la recherche">
+          <button type="button" class="stat-card stat-card-homes" data-stat-action="homes" aria-label="Afficher tous les logements repérés">
+            <span class="stat-icon stat-icon-blue" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z" /></svg>
+            </span>
+            <div><span class="stat-label">Logements repérés</span><strong id="stat-total">0</strong></div>
+          </button>
+          <button type="button" class="stat-card stat-card-applications" data-stat-action="applications" aria-label="Afficher les candidatures envoyées">
+            <span class="stat-icon stat-icon-lilac" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M8 3v3m8-3v3M4 9h16M6 5h12a2 2 0 0 1 2 2v12H4V7a2 2 0 0 1 2-2Z" /><path d="m9 15 2 2 4-4" /></svg>
+            </span>
+            <div><span class="stat-label">Candidatures envoyées</span><strong id="stat-applications">0</strong></div>
+          </button>
+          <button type="button" class="stat-card stat-card-visits" data-stat-action="visits" aria-label="Afficher les visites à venir">
+            <span class="stat-icon stat-icon-peach" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z" /><circle cx="12" cy="9" r="2.3" /></svg>
+            </span>
+            <div><span class="stat-label">Visites à venir</span><strong id="stat-visits">0</strong></div>
+          </button>
+          <button type="button" class="deadline-card stat-card-horizon" data-stat-action="horizon" aria-label="Voir le compte à rebours et choisir ma date cible">
+            <span class="deadline-sparkle" aria-hidden="true">✳</span>
+            <div><span class="stat-label">Mon horizon</span><strong id="stat-deadline">1er avril 2027</strong></div>
+          </button>
         </section>
 
         <section class="housing-support-grid" aria-label="Mes logements et détails">
@@ -570,6 +629,24 @@
       </section>
     </div>
 
+    <div class="photo-hover-preview" id="photo-hover-preview" aria-hidden="true" hidden>
+      <img id="photo-hover-image" alt="" />
+      <span id="photo-hover-caption"></span>
+    </div>
+    <dialog class="photo-lightbox" id="photo-lightbox" aria-label="Aperçu de la photo">
+      <button class="photo-lightbox-close" id="photo-lightbox-close" type="button" aria-label="Fermer l’aperçu">×</button>
+      <div class="photo-lightbox-stage" id="photo-lightbox-stage">
+        <button class="photo-lightbox-nav" id="photo-lightbox-previous" type="button" aria-label="Afficher la photo précédente">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+        </button>
+        <img id="photo-lightbox-image" alt="" />
+        <button class="photo-lightbox-nav" id="photo-lightbox-next" type="button" aria-label="Afficher la photo suivante">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+        </button>
+      </div>
+      <p id="photo-lightbox-caption"></p>
+    </dialog>
+
     <div class="modal-backdrop account-modal-backdrop" id="account-modal" aria-hidden="true">
       <section class="modal account-workspace-modal" role="dialog" aria-modal="true" aria-labelledby="account-title">
         <div class="modal-heading">
@@ -799,12 +876,16 @@
             <p>Le 1er avril 2027 est un repère personnel inspiré de la fin usuelle de la trêve hivernale en France ; ce n’est pas une échéance applicable aux autres pays.</p>
           </section>
           <section>
+            <h3>Horloges du monde</h3>
+            <p>Les horloges suivent l’heure de ton appareil et ta liste personnalisée reste dans ce navigateur. Quand tu saisis les premières lettres d’une ville, la recherche et le pays indiqué sont envoyés au géocodage Open-Meteo (données GeoNames) pour proposer des lieux et trouver leurs fuseaux et coordonnées; ton navigateur transmet ensuite les coordonnées choisies à Open-Meteo pour la météo actuelle, actualisée environ toutes les 15 minutes. Le lien « Météo sur 7 jours » ouvre une recherche Google pour la ville et le pays uniquement si tu cliques dessus. L’application ne demande pas la position de ton appareil.</p>
+          </section>
+          <section>
             <h3>Pas de collecte d’annonces, pas d’envoi caché</h3>
             <p>Nid’Ailleurs ne scrape aucun portail et n’appelle aucune API d’annonces. Les modèles de message sont copiés pour que tu les relises et les envoies toi-même ; aucune candidature ni pièce d’identité n’est envoyée automatiquement. Le calendrier n’envoie pas de notifications : il t’aide à garder tes étapes en tête quand tu reviens sur le site.</p>
           </section>
           <section>
             <h3>Hébergement et crédits</h3>
-            <p>Le site est servi par Cloudflare Workers Static Assets. Les photos d’inspiration des destinations sont chargées depuis le CDN Unsplash et utilisées selon la <a href="https://unsplash.com/fr/licence" target="_blank" rel="noopener noreferrer">licence Unsplash</a>. Merci à OpenStreetMap et Natural Earth pour leurs données géographiques, à Leaflet pour le plan des rues, à Simple Icons pour les icônes de marque (CC0 1.0), ainsi qu’aux projets open source qui font vivre le globe interactif. Les marques restent la propriété de leurs titulaires.</p>
+            <p>Le site est servi par Cloudflare Workers Static Assets. Les photos d’inspiration des destinations sont chargées depuis le CDN Unsplash et utilisées selon la <a href="https://unsplash.com/fr/licence" target="_blank" rel="noopener noreferrer">licence Unsplash</a>. Merci à OpenStreetMap et Natural Earth pour leurs données géographiques, à Leaflet pour le plan des rues, à <a href="https://open-meteo.com/en/terms" target="_blank" rel="noopener noreferrer">Open-Meteo</a> pour la météo (API gratuite non commerciale, données sous CC BY 4.0), à GeoNames pour le géocodage, à Simple Icons pour les icônes de marque (CC0 1.0), ainsi qu’aux projets open source qui font vivre le globe interactif. Les marques restent la propriété de leurs titulaires.</p>
           </section>
         </div>
         <div class="modal-actions">

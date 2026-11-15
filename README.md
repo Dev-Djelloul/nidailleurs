@@ -25,7 +25,8 @@ npm run dev -- --port 4173
 - Aperçu des logements au survol des repères sur les trois modes de carte ; un clic ouvre leur fiche.
 - Ajout manuel d’une annonce avec suggestions de lieux à choisir pour confirmer précisément le repère, grâce à Nominatim d’OpenStreetMap.
 - Suivi du loyer, du lien de l’annonce, des notes, des favoris et du statut de candidature ou de visite.
-- Galerie de photos par logement : ajout par lien ou fichiers locaux, choix de la photo principale et suppression individuelle.
+- Horloges mondiales personnalisables sous la navigation, avec suggestions de villes et de pays, météo actuelle et lien vers les prévisions Web sur sept jours; le résumé des logements, candidatures, visites et de la date cible apparaît sous le globe.
+- Galerie de photos par logement : ajout par lien ou fichiers locaux, aperçu sans recadrage au survol, ouverture en grand au clic avec navigation par chevrons et suppression individuelle, sans photo principale.
 - Recherche et filtres dans la liste personnelle, avec export d’une copie JSON.
 - Calendrier personnel avec compte à rebours, date cible modifiable, frise des seules étapes, visites et relances réellement ajoutées, et association aux logements. Les longues listes d’étapes et de préparatifs peuvent être dépliées ou repliées.
 - Checklist de préparation avec progression, export `.ics` détaillé pour Calendrier sur Mac ou Google Agenda, et carte PNG partageable regroupant étapes, préparatifs et aperçu d’une annonce. WhatsApp et Facebook s’ouvrent directement avec le texte ; l’image téléchargée est à joindre à la conversation ou publication. Le bouton de partage général peut transmettre l’image via la feuille de partage des appareils compatibles.
