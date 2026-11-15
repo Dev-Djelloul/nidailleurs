@@ -37,6 +37,7 @@ npm run dev -- --port 4173
 - Pièce d’identité conservée séparément dans IndexedDB, chiffrée localement avec un mot de passe non enregistré ; elle n’est ni exportée ni envoyée automatiquement.
 - Création de compte facultative, connexion et récupération du mot de passe avec un code de secours affiché une seule fois.
 - Synchronisation du carnet de logements, du calendrier, du profil, des ressources suivies et des préférences dans la base Cloudflare D1 du compte. La pièce d’identité chiffrée reste sur l’appareil et n’est jamais incluse dans cette synchronisation.
+- Espace « Mon compte » unifié : profil et avatar d’un côté, sécurité de l’autre, avec changement de mot de passe, renouvellement du code de secours, révocation de sessions et suppression du compte.
 - Liste de préparation du déménagement personnalisable et six ambiances typographiques, réglables depuis le menu de navigation.
 - Sans compte, les données restent dans le stockage local de ce navigateur et ne sont pas synchronisées. Avec un compte, le carnet synchronisé est conservé dans D1 et peut être retrouvé après connexion sur un autre appareil. Dans les deux cas, pense à exporter une copie de tes logements ; le document d’identité chiffré n’est pas inclus.
 

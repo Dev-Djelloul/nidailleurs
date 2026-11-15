@@ -438,15 +438,17 @@ const elements = {
   resourceGrid: document.querySelector("#resource-grid"),
   resourceFilters: document.querySelector("#resource-filters"),
   resourceTrackingStatus: document.querySelector("#resource-tracking-status"),
-  accountButton: document.querySelector("#account-button"),
-  accountButtonLabel: document.querySelector("#account-button-label"),
   accountModal: document.querySelector("#account-modal"),
+  accountViewPanels: document.querySelectorAll("[data-account-view-panel]"),
+  accountAuthPanel: document.querySelector("#account-auth-panel"),
+  accountSecurityControls: document.querySelector("#account-security-controls"),
+  accountSecurityEmail: document.querySelector("#account-security-email"),
+  accountSecurityStatus: document.querySelector("#account-security-status"),
   accountCacheGate: document.querySelector("#account-cache-gate"),
   accountCacheMessage: document.querySelector("#account-cache-message"),
   accountCacheLogin: document.querySelector("#account-cache-login"),
   accountForm: document.querySelector("#account-form"),
   accountEmail: document.querySelector("#account-email"),
-  accountPasswordLabel: document.querySelector("#account-password-label"),
   accountPasswordLabel: document.querySelector("#account-password-label"),
   accountPassword: document.querySelector("#account-password"),
   accountPasswordConfirmWrap: document.querySelector("#account-password-confirm-wrap"),
@@ -462,11 +464,23 @@ const elements = {
   accountRecoveryCard: document.querySelector("#account-recovery-code-card"),
   accountRecoveryCodeValue: document.querySelector("#account-recovery-code-value"),
   accountCopyRecovery: document.querySelector("#account-copy-recovery"),
+  accountPasswordChangeForm: document.querySelector("#account-password-change-form"),
+  accountCurrentPassword: document.querySelector("#account-current-password"),
+  accountNewPassword: document.querySelector("#account-new-password"),
+  accountNewPasswordConfirm: document.querySelector("#account-new-password-confirm"),
+  accountRecoveryRotateForm: document.querySelector("#account-recovery-rotate-form"),
+  accountRecoveryPassword: document.querySelector("#account-recovery-password"),
+  accountSessionsList: document.querySelector("#account-sessions-list"),
+  accountRevokeOtherSessions: document.querySelector("#account-revoke-other-sessions"),
+  accountDeleteForm: document.querySelector("#account-delete-form"),
+  accountDeletePassword: document.querySelector("#account-delete-password"),
+  accountDeleteConfirmation: document.querySelector("#account-delete-confirmation"),
   travelCountrySearch: document.querySelector("#travel-country-search"),
   travelCountryCount: document.querySelector("#travel-country-count"),
   travelCountryRegions: document.querySelector("#travel-country-regions"),
   profileButton: document.querySelector("#profile-button"),
-  profileModal: document.querySelector("#profile-modal"),
+  profileButtonAvatar: document.querySelector("#profile-button-avatar"),
+  profileButtonLabel: document.querySelector("#profile-button-label"),
   profileForm: document.querySelector("#profile-form"),
   profileStorageNote: document.querySelector("#profile-storage-note"),
   profileTemplates: document.querySelector("#profile-template-list"),
@@ -499,6 +513,7 @@ let accountSyncInProgress = false;
 let accountSyncQueued = false;
 let applyingAccountSnapshot = false;
 let accountMode = "login";
+let accountView = "profile";
 let accountTrigger = null;
 try {
   if (localStorage.getItem(ACCOUNT_USER_KEY)) document.body.classList.add("account-cache-checking");
@@ -506,7 +521,6 @@ try {
   document.body.classList.remove("account-cache-checking");
 }
 let profileDraftAvatar = null;
-let profileTrigger = null;
 let activeResourceFilter = "all";
 let activeFilter = "all";
 let activeRegion = "all";
@@ -628,13 +642,29 @@ function markAccountCacheLocked(message) {
 function hasLocalAccountData() {
   const defaultCalendarTasks = DEFAULT_TASKS.length;
   const hasCustomProfile = Boolean(profile.firstName || profile.lastName || profile.email || profile.phone || profile.socialLink)
+    || profile.avatar.kind !== "preset" || profile.avatar.value !== PROFILE_PRESET_AVATARS[0]
     || JSON.stringify(profile.templates) !== JSON.stringify(DEFAULT_PROFILE_TEMPLATES);
+  const hasSavedPreferences = [
+    COLOR_THEME_KEY, FONT_THEME_KEY,
+    LEGACY_STORAGE_KEYS.colorTheme, LEGACY_STORAGE_KEYS.fontTheme,
+  ].some((key) => localStorage.getItem(key) !== null);
   return listings.length > 0
     || calendar.events.length > 0
     || calendar.tasks.length !== defaultCalendarTasks
     || calendar.tasks.some((task) => task.done || !task.starter)
     || trackedResources.length > 0
-    || hasCustomProfile;
+    || hasCustomProfile
+    || hasSavedPreferences;
+}
+
+function clearLocalAccountData() {
+  [
+    STORAGE_KEY, CALENDAR_STORAGE_KEY, PROFILE_STORAGE_KEY, RESOURCE_TRACKING_KEY,
+    COLOR_THEME_KEY, FONT_THEME_KEY,
+    ACCOUNT_USER_KEY, ACCOUNT_REVISION_KEY, ACCOUNT_PENDING_KEY,
+    LEGACY_STORAGE_KEYS.listings, LEGACY_STORAGE_KEYS.calendar,
+    LEGACY_STORAGE_KEYS.colorTheme, LEGACY_STORAGE_KEYS.fontTheme,
+  ].forEach((key) => localStorage.removeItem(key));
 }
 
 function setAccountSnapshotLocally(data, userId, revision) {
@@ -708,21 +738,21 @@ async function accountApi(path, { method = "GET", data = null } = {}) {
 }
 
 function updateAccountButton() {
+  elements.profileButtonLabel.textContent = "Mon compte";
   if (accountSession) {
-    elements.accountButtonLabel.textContent = "Mon compte";
-    elements.accountButton.setAttribute("aria-label", `Compte synchronisé : ${accountSession.email}`);
-    elements.accountButton.dataset.signedIn = "true";
+    elements.profileButton.setAttribute("aria-label", `Mon compte synchronisé : ${accountSession.email}`);
+    elements.profileButton.dataset.signedIn = "true";
     elements.profileStorageNote.textContent = "Tes coordonnées et modèles sont liés à ton compte et synchronisés entre tes appareils.";
   } else {
-    elements.accountButtonLabel.textContent = "Connexion";
-    elements.accountButton.setAttribute("aria-label", "Se connecter pour synchroniser mon carnet");
-    delete elements.accountButton.dataset.signedIn;
+    elements.profileButton.setAttribute("aria-label", "Mon compte et mon profil");
+    delete elements.profileButton.dataset.signedIn;
     elements.profileStorageNote.textContent = "Facultatives; en mode local, elles restent dans ce navigateur. Connecte-toi pour les synchroniser.";
   }
 }
 
 function updateAccountMode(mode) {
   accountMode = ["login", "register", "recover"].includes(mode) ? mode : "login";
+  resetPasswordVisibility(elements.accountAuthPanel);
   elements.accountModal.querySelectorAll("[data-account-mode]").forEach((tab) => {
     const selected = tab.dataset.accountMode === accountMode;
     tab.setAttribute("aria-selected", String(selected));
@@ -749,28 +779,96 @@ function updateAccountMode(mode) {
   else removeAccountTurnstile();
 }
 
-function openAccountModal() {
+function resetPasswordVisibility(container) {
+  container.querySelectorAll("[data-password-toggle]").forEach((button) => {
+    const input = document.getElementById(button.getAttribute("aria-controls"));
+    if (!(input instanceof HTMLInputElement)) return;
+    input.type = "password";
+    button.setAttribute("aria-pressed", "false");
+    button.setAttribute("aria-label", "Afficher le mot de passe");
+  });
+}
+
+function setAccountView(view) {
+  accountView = ["profile", "security"].includes(view) ? view : "profile";
+  elements.accountModal.querySelectorAll("[data-account-view]").forEach((tab) => {
+    tab.setAttribute("aria-selected", String(tab.dataset.accountView === accountView));
+  });
+  elements.accountViewPanels.forEach((panel) => {
+    panel.hidden = panel.dataset.accountViewPanel !== accountView;
+  });
+  if (accountView === "security" && accountSession) void loadAccountSessions();
+}
+
+function updateAccountWorkspaceState() {
+  const signedIn = Boolean(accountSession);
+  elements.accountAuthPanel.hidden = signedIn;
+  elements.accountForm.hidden = signedIn;
+  elements.accountSecurityControls.hidden = !signedIn;
+  elements.accountSecurityEmail.textContent = signedIn
+    ? `Adresse d’identification : ${accountSession.email} · non modifiable pour le moment.`
+    : "";
+}
+
+function setAccountStatus(message) {
+  if (accountSession) elements.accountSecurityStatus.textContent = message;
+  else elements.accountStatus.textContent = message;
+}
+
+function populateProfileForm() {
+  profileDraftAvatar = { ...profile.avatar };
+  elements.profileForm.elements.firstName.value = profile.firstName;
+  elements.profileForm.elements.lastName.value = profile.lastName;
+  elements.profileForm.elements.email.value = profile.email;
+  elements.profileForm.elements.phone.value = profile.phone;
+  elements.profileForm.elements.socialLink.value = profile.socialLink;
+  elements.profileStatus.textContent = "";
+  elements.profileAvatarStatus.textContent = "";
+  renderProfileAvatarChoices();
+  renderProfileTemplates();
+  refreshIdentityDocumentStatus();
+}
+
+function openAccountWorkspace(view = "profile") {
   accountTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   elements.accountError.textContent = "";
   elements.accountError.classList.remove("visible");
   elements.accountStatus.textContent = "";
+  elements.accountSecurityStatus.textContent = "";
   elements.accountRecoveryCard.hidden = true;
-  elements.accountLogout.hidden = !accountSession;
-  elements.accountForm.hidden = Boolean(accountSession);
-  if (accountSession) {
-    elements.accountStatus.textContent = `Ton carnet est lié au compte ${accountSession.email}.`;
-  } else {
+  elements.profileIdFile.value = "";
+  elements.profileVaultPassphrase.value = "";
+  elements.profileVaultConfirm.value = "";
+  populateProfileForm();
+  if (!accountSession) {
     updateAccountMode("login");
-  }
+  } else removeAccountTurnstile();
+  updateAccountWorkspaceState();
+  setAccountView(view);
   elements.accountModal.classList.add("open");
   elements.accountModal.setAttribute("aria-hidden", "false");
   window.setTimeout(() => elements.accountModal.querySelector("[data-close-account]").focus(), 0);
 }
 
-function closeAccountModal() {
+function closeAccountWorkspace() {
   elements.accountModal.classList.remove("open");
   elements.accountModal.setAttribute("aria-hidden", "true");
   removeAccountTurnstile();
+  elements.accountPassword.value = "";
+  elements.accountPasswordConfirm.value = "";
+  elements.accountCurrentPassword.value = "";
+  elements.accountNewPassword.value = "";
+  elements.accountNewPasswordConfirm.value = "";
+  elements.accountRecoveryPassword.value = "";
+  elements.accountDeletePassword.value = "";
+  elements.accountDeleteConfirmation.value = "";
+  elements.accountRecoveryCode.value = "";
+  elements.accountRecoveryCodeValue.textContent = "";
+  elements.accountRecoveryCard.hidden = true;
+  elements.profileVaultPassphrase.value = "";
+  elements.profileVaultConfirm.value = "";
+  resetPasswordVisibility(elements.accountModal);
+  profileDraftAvatar = null;
   if (accountTrigger?.isConnected) accountTrigger.focus();
   accountTrigger = null;
 }
@@ -843,7 +941,7 @@ function scheduleAccountSync() {
   try {
     localStorage.setItem(ACCOUNT_PENDING_KEY, "1");
   } catch {
-    elements.accountStatus.textContent = "Le navigateur n’a pas pu noter les changements à synchroniser.";
+    setAccountStatus("Le navigateur n’a pas pu noter les changements à synchroniser.");
     return;
   }
   window.clearTimeout(accountSyncTimer);
@@ -857,13 +955,13 @@ async function flushAccountSync() {
     return false;
   }
   accountSyncInProgress = true;
-  elements.accountStatus.textContent = "Synchronisation de ton carnet…";
+  setAccountStatus("Synchronisation de ton carnet…");
   try {
     await syncAccountSnapshot();
-    elements.accountStatus.textContent = "Ton carnet est synchronisé.";
+    setAccountStatus("Ton carnet est synchronisé.");
     return true;
   } catch (error) {
-    elements.accountStatus.textContent = error instanceof Error ? error.message : "La synchronisation a échoué. Tes changements restent enregistrés sur cet appareil.";
+    setAccountStatus(error instanceof Error ? error.message : "La synchronisation a échoué. Tes changements restent enregistrés sur cet appareil.");
     return false;
   } finally {
     accountSyncInProgress = false;
@@ -898,16 +996,25 @@ async function loadAccountSnapshot(user) {
     markAccountCacheVerified();
     return;
   }
-  if (result.data && localUserId !== user.id && hasLocalAccountData()) {
-    const replaceCloud = window.confirm(
-      "Ce navigateur contient déjà un carnet local et ton compte contient un carnet synchronisé. OK remplace le carnet du compte par le carnet local; Annuler charge le carnet du compte dans ce navigateur.",
-    );
-    if (replaceCloud) {
+  if (localUserId && localUserId !== user.id && hasLocalAccountData()) {
+    const importLocal = window.confirm(result.data
+      ? "Ce navigateur contient le carnet d’un autre compte. OK remplace le carnet du compte actuel par celui-ci; Annuler charge le carnet actuel dans ce navigateur."
+      : "Ce navigateur contient le carnet d’un autre compte. OK le transfère dans ce compte; Annuler efface cette copie locale et ouvre un carnet vide.");
+    if (importLocal) {
       accountRevision = result.revision;
       await syncAccountSnapshot(captureAccountData(), result.revision);
       markAccountCacheVerified();
       return;
     }
+    if (result.data) {
+      setAccountSnapshotLocally(result.data, user.id, result.revision);
+      accountRevision = result.revision;
+      markAccountCacheVerified();
+      return;
+    }
+    clearLocalAccountData();
+    location.reload();
+    return;
   }
   if (result.data) {
     setAccountSnapshotLocally(result.data, user.id, result.revision);
@@ -924,7 +1031,9 @@ async function completeAccountLogin(user) {
   accountSession = user;
   updateAccountButton();
   await loadAccountSnapshot(user);
-  elements.accountStatus.textContent = "Ton carnet est synchronisé.";
+  updateAccountWorkspaceState();
+  elements.accountSecurityStatus.textContent = "Ton carnet est synchronisé.";
+  await loadAccountSessions();
 }
 
 async function handleAccountFormSubmit(event) {
@@ -941,7 +1050,9 @@ async function handleAccountFormSubmit(event) {
     if (accountMode === "login") {
       const result = await accountApi("/api/auth/login", { method: "POST", data: { email, password } });
       await completeAccountLogin(result.user);
-      closeAccountModal();
+      elements.accountPassword.value = "";
+      resetPasswordVisibility(elements.accountAuthPanel);
+      setAccountView("profile");
       return;
     }
     if (accountMode === "register") {
@@ -957,11 +1068,14 @@ async function handleAccountFormSubmit(event) {
       localStorage.setItem(ACCOUNT_USER_KEY, accountSession.id);
       localStorage.setItem(ACCOUNT_REVISION_KEY, accountRevision || "");
       updateAccountButton();
-      elements.accountForm.hidden = true;
-      elements.accountLogout.hidden = false;
+      updateAccountWorkspaceState();
       elements.accountRecoveryCodeValue.textContent = result.recoveryCode;
       elements.accountRecoveryCard.hidden = false;
-      elements.accountStatus.textContent = "Compte créé et carnet synchronisé.";
+      elements.accountSecurityStatus.textContent = "Compte créé et carnet synchronisé.";
+      elements.accountPassword.value = "";
+      elements.accountPasswordConfirm.value = "";
+      resetPasswordVisibility(elements.accountAuthPanel);
+      setAccountView("security");
       removeAccountTurnstile();
       return;
     }
@@ -971,6 +1085,8 @@ async function handleAccountFormSubmit(event) {
     });
     elements.accountStatus.textContent = "Mot de passe réinitialisé. Garde le nouveau code de secours, puis connecte-toi.";
     updateAccountMode("login");
+    elements.accountPassword.value = "";
+    elements.accountPasswordConfirm.value = "";
     elements.accountRecoveryCodeValue.textContent = result.recoveryCode;
     elements.accountRecoveryCard.hidden = false;
   } catch (error) {
@@ -980,6 +1096,154 @@ async function handleAccountFormSubmit(event) {
     }
   } finally {
     elements.accountSubmit.disabled = false;
+  }
+}
+
+function formatAccountSessionDate(timestamp) {
+  const date = new Date(Number(timestamp));
+  return Number.isNaN(date.getTime())
+    ? "Date indisponible"
+    : new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(date);
+}
+
+async function loadAccountSessions() {
+  if (!accountSession) return;
+  elements.accountSessionsList.innerHTML = '<p class="account-session-empty">Chargement des sessions…</p>';
+  try {
+    const { sessions } = await accountApi("/api/auth/sessions");
+    elements.accountSessionsList.innerHTML = sessions.length
+      ? sessions.map((session) => `
+        <article class="account-session-item">
+          <div class="account-session-copy">
+            <strong>${session.current ? "Cet appareil · session actuelle" : "Autre session"}</strong>
+            <span>Ouverte le ${safeText(formatAccountSessionDate(session.createdAt))} · expire le ${safeText(formatAccountSessionDate(session.expiresAt))}</span>
+          </div>
+          ${session.current
+            ? '<span class="account-session-current">En cours</span>'
+            : `<button type="button" class="secondary-button account-session-revoke" data-revoke-session="${safeText(session.id)}">Révoquer</button>`}
+        </article>
+      `).join("")
+      : '<p class="account-session-empty">Aucune session active.</p>';
+  } catch (error) {
+    elements.accountSessionsList.replaceChildren();
+    elements.accountSecurityStatus.textContent = error instanceof Error ? error.message : "Les sessions n’ont pas pu être chargées.";
+  }
+}
+
+async function handlePasswordChange(event) {
+  event.preventDefault();
+  const newPassword = elements.accountNewPassword.value;
+  if (newPassword !== elements.accountNewPasswordConfirm.value) {
+    elements.accountSecurityStatus.textContent = "Les deux nouveaux mots de passe ne correspondent pas.";
+    return;
+  }
+  const submit = event.currentTarget.querySelector('button[type="submit"]');
+  submit.disabled = true;
+  try {
+    await accountApi("/api/auth/change-password", {
+      method: "POST",
+      data: {
+        currentPassword: elements.accountCurrentPassword.value,
+        newPassword,
+        confirmation: elements.accountNewPasswordConfirm.value,
+      },
+    });
+    elements.accountPasswordChangeForm.reset();
+    resetPasswordVisibility(elements.accountPasswordChangeForm);
+    elements.accountSecurityStatus.textContent = "Mot de passe mis à jour. Les autres sessions ont été fermées.";
+    await loadAccountSessions();
+  } catch (error) {
+    elements.accountSecurityStatus.textContent = error instanceof Error ? error.message : "Le mot de passe n’a pas pu être modifié.";
+  } finally {
+    submit.disabled = false;
+  }
+}
+
+async function handleRecoveryCodeRotation(event) {
+  event.preventDefault();
+  const submit = event.currentTarget.querySelector('button[type="submit"]');
+  submit.disabled = true;
+  try {
+    const result = await accountApi("/api/auth/recovery/rotate", {
+      method: "POST",
+      data: { password: elements.accountRecoveryPassword.value },
+    });
+    elements.accountRecoveryRotateForm.reset();
+    resetPasswordVisibility(elements.accountRecoveryRotateForm);
+    elements.accountRecoveryCodeValue.textContent = result.recoveryCode;
+    elements.accountRecoveryCard.hidden = false;
+    elements.accountSecurityStatus.textContent = "Nouveau code de secours créé. Conserve-le maintenant : il ne sera plus affiché.";
+  } catch (error) {
+    elements.accountSecurityStatus.textContent = error instanceof Error ? error.message : "Le code de secours n’a pas pu être renouvelé.";
+  } finally {
+    submit.disabled = false;
+  }
+}
+
+async function handleAccountSessionListClick(event) {
+  const button = event.target.closest("[data-revoke-session]");
+  if (!button) return;
+  button.disabled = true;
+  try {
+    await accountApi("/api/auth/sessions/revoke", {
+      method: "POST",
+      data: { sessionId: button.dataset.revokeSession },
+    });
+    elements.accountSecurityStatus.textContent = "Cette session a été fermée.";
+    await loadAccountSessions();
+  } catch (error) {
+    elements.accountSecurityStatus.textContent = error instanceof Error ? error.message : "La session n’a pas pu être fermée.";
+    button.disabled = false;
+  }
+}
+
+async function revokeOtherAccountSessions() {
+  elements.accountRevokeOtherSessions.disabled = true;
+  try {
+    const result = await accountApi("/api/auth/sessions/revoke-others", { method: "POST", data: {} });
+    elements.accountSecurityStatus.textContent = result.revoked
+      ? "Les autres sessions ont été fermées."
+      : "Aucune autre session n’était ouverte.";
+    await loadAccountSessions();
+  } catch (error) {
+    elements.accountSecurityStatus.textContent = error instanceof Error ? error.message : "Les autres sessions n’ont pas pu être fermées.";
+  } finally {
+    elements.accountRevokeOtherSessions.disabled = false;
+  }
+}
+
+async function handleAccountDeletion(event) {
+  event.preventDefault();
+  if (elements.accountDeleteConfirmation.value.trim() !== "SUPPRIMER") {
+    elements.accountSecurityStatus.textContent = "Tape SUPPRIMER pour confirmer la suppression.";
+    return;
+  }
+  if (!window.confirm("Supprimer définitivement le compte et son carnet synchronisé ? Cette action est irréversible.")) {
+    elements.accountDeleteForm.reset();
+    resetPasswordVisibility(elements.accountDeleteForm);
+    return;
+  }
+  const submit = event.currentTarget.querySelector('button[type="submit"]');
+  submit.disabled = true;
+  try {
+    await accountApi("/api/auth/account", {
+      method: "DELETE",
+      data: {
+        password: elements.accountDeletePassword.value,
+        confirmation: elements.accountDeleteConfirmation.value.trim(),
+      },
+    });
+    clearLocalAccountData();
+    accountSession = null;
+    accountRevision = null;
+    location.reload();
+  } catch (error) {
+    elements.accountSecurityStatus.textContent = error instanceof Error ? error.message : "Le compte n’a pas pu être supprimé.";
+    submit.disabled = false;
+  } finally {
+    elements.accountDeletePassword.value = "";
+    elements.accountDeleteConfirmation.value = "";
+    resetPasswordVisibility(elements.accountDeleteForm);
   }
 }
 
@@ -998,7 +1262,7 @@ async function logoutAccount() {
     markAccountCacheVerified();
     location.reload();
   } catch (error) {
-    elements.accountStatus.textContent = error instanceof Error ? error.message : "Déconnexion impossible pour le moment.";
+    elements.accountSecurityStatus.textContent = error instanceof Error ? error.message : "Déconnexion impossible pour le moment.";
   } finally {
     elements.accountLogout.disabled = false;
   }
@@ -1022,7 +1286,7 @@ async function initializeAccountSession() {
       return;
     }
     await loadAccountSnapshot(user);
-    elements.accountStatus.textContent = "Ton carnet est synchronisé.";
+    elements.accountSecurityStatus.textContent = "Ton carnet est synchronisé.";
   } catch {
     accountSession = null;
     accountRevision = null;
@@ -1200,8 +1464,13 @@ function renderAvatar(container, avatar) {
 }
 
 function updateHeaderAvatar() {
-  renderAvatar(elements.profileButton, profile.avatar);
-  const label = profile.firstName ? `Mon espace personnel, profil de ${profile.firstName}` : "Ouvrir mon espace personnel";
+  renderAvatar(elements.profileButtonAvatar, profile.avatar);
+  elements.profileButtonLabel.textContent = "Mon compte";
+  const label = accountSession
+    ? `Mon compte synchronisé : ${accountSession.email}`
+    : profile.firstName
+      ? `Mon compte, profil de ${profile.firstName}`
+      : "Ouvrir mon compte";
   elements.profileButton.setAttribute("aria-label", label);
 }
 
@@ -1235,35 +1504,6 @@ function collectProfileTemplates() {
     name: card.querySelector("[data-profile-template-name]").value.trim(),
     body: card.querySelector("[data-profile-template-body]").value.trim(),
   }));
-}
-
-function openProfileModal() {
-  profileTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  profileDraftAvatar = { ...profile.avatar };
-  elements.profileForm.elements.firstName.value = profile.firstName;
-  elements.profileForm.elements.lastName.value = profile.lastName;
-  elements.profileForm.elements.email.value = profile.email;
-  elements.profileForm.elements.phone.value = profile.phone;
-  elements.profileForm.elements.socialLink.value = profile.socialLink;
-  elements.profileIdFile.value = "";
-  elements.profileVaultPassphrase.value = "";
-  elements.profileVaultConfirm.value = "";
-  elements.profileStatus.textContent = "";
-  elements.profileAvatarStatus.textContent = "";
-  renderProfileAvatarChoices();
-  renderProfileTemplates();
-  elements.profileModal.classList.add("open");
-  elements.profileModal.setAttribute("aria-hidden", "false");
-  refreshIdentityDocumentStatus();
-  window.setTimeout(() => elements.profileModal.querySelector("[data-close-profile]").focus(), 0);
-}
-
-function closeProfileModal() {
-  elements.profileModal.classList.remove("open");
-  elements.profileModal.setAttribute("aria-hidden", "true");
-  profileDraftAvatar = null;
-  if (profileTrigger?.isConnected) profileTrigger.focus();
-  profileTrigger = null;
 }
 
 function updateProfileFromForm(event) {
@@ -3991,14 +4231,16 @@ elements.taskForm.addEventListener("submit", (event) => {
   renderCalendar();
   input.focus();
 });
-elements.profileButton.addEventListener("click", openProfileModal);
-elements.accountButton.addEventListener("click", openAccountModal);
-elements.accountCacheLogin.addEventListener("click", openAccountModal);
+elements.profileButton.addEventListener("click", () => openAccountWorkspace("profile"));
+elements.accountCacheLogin.addEventListener("click", () => openAccountWorkspace("security"));
 elements.accountModal.addEventListener("click", (event) => {
-  if (event.target === elements.accountModal) closeAccountModal();
+  if (event.target === elements.accountModal) closeAccountWorkspace();
 });
 elements.accountModal.querySelectorAll("[data-close-account]").forEach((button) => {
-  button.addEventListener("click", closeAccountModal);
+  button.addEventListener("click", closeAccountWorkspace);
+});
+elements.accountModal.querySelectorAll("[data-account-view]").forEach((button) => {
+  button.addEventListener("click", () => setAccountView(button.dataset.accountView));
 });
 elements.accountModal.querySelectorAll("[data-account-mode]").forEach((button) => {
   button.addEventListener("click", () => updateAccountMode(button.dataset.accountMode));
@@ -4014,13 +4256,18 @@ document.querySelectorAll("[data-password-toggle]").forEach((button) => {
   });
 });
 elements.accountForm.addEventListener("submit", handleAccountFormSubmit);
+elements.accountPasswordChangeForm.addEventListener("submit", handlePasswordChange);
+elements.accountRecoveryRotateForm.addEventListener("submit", handleRecoveryCodeRotation);
+elements.accountSessionsList.addEventListener("click", handleAccountSessionListClick);
+elements.accountRevokeOtherSessions.addEventListener("click", revokeOtherAccountSessions);
+elements.accountDeleteForm.addEventListener("submit", handleAccountDeletion);
 elements.accountLogout.addEventListener("click", logoutAccount);
 elements.accountCopyRecovery.addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText(elements.accountRecoveryCodeValue.textContent);
-    elements.accountStatus.textContent = "Code copié. Garde-le séparément de ton mot de passe.";
+    elements.accountSecurityStatus.textContent = "Code copié. Garde-le séparément de ton mot de passe.";
   } catch {
-    elements.accountStatus.textContent = "La copie automatique est refusée par le navigateur. Sélectionne le code et copie-le manuellement.";
+    elements.accountSecurityStatus.textContent = "La copie automatique est refusée par le navigateur. Sélectionne le code et copie-le manuellement.";
   }
 });
 elements.resourceFilters.addEventListener("click", (event) => {
@@ -4033,12 +4280,6 @@ elements.resourceGrid.addEventListener("change", (event) => {
 });
 elements.travelCountrySearch.addEventListener("input", () => {
   renderTravelCountryTips(elements.travelCountrySearch.value);
-});
-elements.profileModal.addEventListener("click", (event) => {
-  if (event.target === elements.profileModal) closeProfileModal();
-});
-elements.profileModal.querySelectorAll("[data-close-profile]").forEach((button) => {
-  button.addEventListener("click", closeProfileModal);
 });
 elements.profileForm.addEventListener("submit", updateProfileFromForm);
 elements.profileAvatarChoices.addEventListener("click", (event) => {
@@ -4090,8 +4331,7 @@ elements.saveProfileId.addEventListener("click", savePrivateIdentityDocument);
 elements.downloadProfileId.addEventListener("click", downloadPrivateIdentityDocument);
 elements.deleteProfileId.addEventListener("click", deletePrivateIdentityDocument);
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") closeProfileModal();
-  if (event.key === "Escape") closeAccountModal();
+  if (event.key === "Escape") closeAccountWorkspace();
 });
 document.querySelectorAll("[data-font-theme]").forEach((button) => button.addEventListener("click", () => {
   const theme = button.dataset.fontTheme;

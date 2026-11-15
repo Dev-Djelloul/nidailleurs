@@ -65,6 +65,12 @@ async function hashPassword(password, salt) {
   return new Uint8Array(result);
 }
 
+async function passwordMatches(password, account) {
+  if (typeof password !== "string" || password.length > 200) return false;
+  const actualHash = await hashPassword(password, base64UrlToBytes(account.password_salt));
+  return constantTimeEqual(actualHash, base64UrlToBytes(account.password_hash));
+}
+
 function constantTimeEqual(left, right) {
   if (left.length !== right.length) return false;
   let difference = 0;
@@ -166,23 +172,24 @@ async function getAccount(request, env) {
   if (!token || token.length > 128) return null;
   const tokenHash = bytesToBase64Url(await digest(new TextEncoder().encode(token)));
   const result = await env.DB.prepare(
-    `SELECT accounts.id, accounts.email
-     FROM account_sessions
-     JOIN account_users AS accounts ON accounts.id = account_sessions.user_id
-     WHERE account_sessions.token_hash = ? AND account_sessions.expires_at > ?`,
+    `SELECT accounts.id, accounts.email, sessions.session_id
+     FROM account_sessions AS sessions
+     JOIN account_users AS accounts ON accounts.id = sessions.user_id
+     WHERE sessions.token_hash = ? AND sessions.expires_at > ?`,
   ).bind(tokenHash, Date.now()).first();
-  return result ? { id: result.id, email: result.email } : null;
+  return result ? { id: result.id, email: result.email, sessionId: result.session_id } : null;
 }
 
 async function createSession(env, userId) {
   const token = randomBase64Url(32);
+  const sessionId = crypto.randomUUID();
   const tokenHash = bytesToBase64Url(await digest(new TextEncoder().encode(token)));
   const now = Date.now();
   const expiresAt = now + SESSION_LIFETIME_SECONDS * 1000;
   await env.DB.prepare(
-    "INSERT INTO account_sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
-  ).bind(tokenHash, userId, now, expiresAt).run();
-  return token;
+    "INSERT INTO account_sessions (token_hash, user_id, created_at, expires_at, session_id) VALUES (?, ?, ?, ?, ?)",
+  ).bind(tokenHash, userId, now, expiresAt, sessionId).run();
+  return { token, sessionId };
 }
 
 async function verifyTurnstile(token, request, env, expectedAction) {
@@ -301,6 +308,7 @@ async function handleRegister(request, env) {
   const recoveryCode = randomBase64Url(24);
   const recoveryHash = bytesToBase64Url(await digest(new TextEncoder().encode(recoveryCode)));
   const token = randomBase64Url(32);
+  const sessionId = crypto.randomUUID();
   const tokenHash = bytesToBase64Url(await digest(new TextEncoder().encode(token)));
   const now = Date.now();
   const expiresAt = now + SESSION_LIFETIME_SECONDS * 1000;
@@ -312,8 +320,8 @@ async function handleRegister(request, env) {
     ...snapshot.statements.slice(0, -1),
     env.DB.prepare("INSERT INTO account_snapshot_heads (user_id, revision, updated_at) VALUES (?, ?, ?)")
       .bind(id, snapshot.revision, now),
-    env.DB.prepare("INSERT INTO account_sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)")
-      .bind(tokenHash, id, now, expiresAt),
+    env.DB.prepare("INSERT INTO account_sessions (token_hash, user_id, created_at, expires_at, session_id) VALUES (?, ?, ?, ?, ?)")
+      .bind(tokenHash, id, now, expiresAt, sessionId),
   ];
   try {
     await env.DB.batch(statements);
@@ -323,7 +331,7 @@ async function handleRegister(request, env) {
     throw new Error("account_creation_failed", { cause: error });
   }
   return jsonResponse(
-    { user: { id, email }, revision: snapshot.revision, recoveryCode, recoveryCodeShownOnce: true },
+    { user: { id, email, sessionId }, revision: snapshot.revision, recoveryCode, recoveryCodeShownOnce: true },
     201,
     sessionCookie(request, token, SESSION_LIFETIME_SECONDS),
   );
@@ -339,18 +347,133 @@ async function handleLogin(request, env) {
     "SELECT id, email, password_salt, password_hash FROM account_users WHERE email = ?",
   ).bind(email).first();
   if (!account || password.length > 200) return errorResponse("Adresse e-mail ou mot de passe incorrect.", 401);
-  const actualHash = await hashPassword(password, base64UrlToBytes(account.password_salt));
-  if (!constantTimeEqual(actualHash, base64UrlToBytes(account.password_hash))) {
+  if (!(await passwordMatches(password, account))) {
     return errorResponse("Adresse e-mail ou mot de passe incorrect.", 401);
   }
-  const token = await createSession(env, account.id);
+  const session = await createSession(env, account.id);
   await env.DB.prepare("DELETE FROM auth_rate_limits WHERE key_hash = ?")
     .bind(bytesToBase64Url(await digest(new TextEncoder().encode(`login:${request.headers.get("cf-connecting-ip") || "local"}`)))).run();
   return jsonResponse(
-    { user: { id: account.id, email: account.email } },
+    { user: { id: account.id, email: account.email, sessionId: session.sessionId } },
     200,
-    sessionCookie(request, token, SESSION_LIFETIME_SECONDS),
+    sessionCookie(request, session.token, SESSION_LIFETIME_SECONDS),
   );
+}
+
+async function handlePasswordChange(request, env) {
+  if (!checkOrigin(request)) return errorResponse("Requête refusée.", 403);
+  const user = await getAccount(request, env);
+  if (!user) return errorResponse("Connecte-toi pour modifier la sécurité du compte.", 401);
+  if (!(await consumeAuthRateLimit(request, env, "password-change", 8, 15 * 60 * 1000))) {
+    return errorResponse("Trop de tentatives. Réessaie dans quelques minutes.", 429);
+  }
+  const body = await readJson(request);
+  const currentPassword = typeof body.currentPassword === "string" ? body.currentPassword : "";
+  const newPassword = typeof body.newPassword === "string" ? body.newPassword : "";
+  const confirmation = typeof body.confirmation === "string" ? body.confirmation : "";
+  if (new TextEncoder().encode(newPassword).byteLength < 12 || newPassword.length > 200) {
+    return errorResponse("Choisis un mot de passe de 12 à 200 caractères.", 400);
+  }
+  if (newPassword !== confirmation) return errorResponse("Les deux nouveaux mots de passe ne correspondent pas.", 400);
+  const account = await env.DB.prepare(
+    "SELECT password_salt, password_hash FROM account_users WHERE id = ?",
+  ).bind(user.id).first();
+  if (!account || !(await passwordMatches(currentPassword, account))) {
+    return errorResponse("Le mot de passe actuel est incorrect.", 401);
+  }
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const passwordHash = await hashPassword(newPassword, salt);
+  await env.DB.batch([
+    env.DB.prepare("UPDATE account_users SET password_salt = ?, password_hash = ? WHERE id = ?")
+      .bind(bytesToBase64Url(salt), bytesToBase64Url(passwordHash), user.id),
+    env.DB.prepare("DELETE FROM account_sessions WHERE user_id = ? AND session_id <> ?")
+      .bind(user.id, user.sessionId),
+  ]);
+  return jsonResponse({ ok: true });
+}
+
+async function handleRecoveryCodeRotation(request, env) {
+  if (!checkOrigin(request)) return errorResponse("Requête refusée.", 403);
+  const user = await getAccount(request, env);
+  if (!user) return errorResponse("Connecte-toi pour renouveler ton code de secours.", 401);
+  if (!(await consumeAuthRateLimit(request, env, "recovery-rotation", 5, 15 * 60 * 1000))) {
+    return errorResponse("Trop de tentatives. Réessaie dans quelques minutes.", 429);
+  }
+  const body = await readJson(request);
+  const password = typeof body.password === "string" ? body.password : "";
+  const account = await env.DB.prepare(
+    "SELECT password_salt, password_hash FROM account_users WHERE id = ?",
+  ).bind(user.id).first();
+  if (!account || !(await passwordMatches(password, account))) {
+    return errorResponse("Le mot de passe actuel est incorrect.", 401);
+  }
+  const recoveryCode = randomBase64Url(24);
+  const recoveryHash = bytesToBase64Url(await digest(new TextEncoder().encode(recoveryCode)));
+  await env.DB.prepare("UPDATE account_users SET recovery_hash = ? WHERE id = ?")
+    .bind(recoveryHash, user.id).run();
+  return jsonResponse({ recoveryCode, recoveryCodeShownOnce: true });
+}
+
+async function handleAccountSessions(request, env) {
+  const user = await getAccount(request, env);
+  if (!user) return errorResponse("Connecte-toi pour gérer tes sessions.", 401);
+  const result = await env.DB.prepare(
+    "SELECT session_id, created_at, expires_at FROM account_sessions WHERE user_id = ? AND expires_at > ? ORDER BY created_at DESC",
+  ).bind(user.id, Date.now()).all();
+  return jsonResponse({
+    sessions: result.results.map((session) => ({
+      id: session.session_id,
+      createdAt: session.created_at,
+      expiresAt: session.expires_at,
+      current: session.session_id === user.sessionId,
+    })),
+  });
+}
+
+async function handleSessionRevocation(request, env) {
+  if (!checkOrigin(request)) return errorResponse("Requête refusée.", 403);
+  const user = await getAccount(request, env);
+  if (!user) return errorResponse("Connecte-toi pour gérer tes sessions.", 401);
+  const body = await readJson(request);
+  const sessionId = typeof body.sessionId === "string" ? body.sessionId : "";
+  if (!sessionId || sessionId.length > 64) return errorResponse("Session invalide.", 400);
+  if (sessionId === user.sessionId) return errorResponse("Utilise le bouton de déconnexion pour fermer cette session.", 400);
+  const result = await env.DB.prepare(
+    "DELETE FROM account_sessions WHERE user_id = ? AND session_id = ?",
+  ).bind(user.id, sessionId).run();
+  if (!result.meta?.changes) return errorResponse("Cette session n’existe plus.", 404);
+  return jsonResponse({ ok: true });
+}
+
+async function handleOtherSessionsRevocation(request, env) {
+  if (!checkOrigin(request)) return errorResponse("Requête refusée.", 403);
+  const user = await getAccount(request, env);
+  if (!user) return errorResponse("Connecte-toi pour gérer tes sessions.", 401);
+  const result = await env.DB.prepare(
+    "DELETE FROM account_sessions WHERE user_id = ? AND session_id <> ?",
+  ).bind(user.id, user.sessionId).run();
+  return jsonResponse({ ok: true, revoked: Number(result.meta?.changes || 0) });
+}
+
+async function handleAccountDeletion(request, env) {
+  if (!checkOrigin(request)) return errorResponse("Requête refusée.", 403);
+  const user = await getAccount(request, env);
+  if (!user) return errorResponse("Connecte-toi pour supprimer ton compte.", 401);
+  if (!(await consumeAuthRateLimit(request, env, "account-deletion", 3, 60 * 60 * 1000))) {
+    return errorResponse("Trop de tentatives. Réessaie plus tard.", 429);
+  }
+  const body = await readJson(request);
+  const password = typeof body.password === "string" ? body.password : "";
+  if (body.confirmation !== "SUPPRIMER") return errorResponse("Tape SUPPRIMER pour confirmer.", 400);
+  const account = await env.DB.prepare(
+    "SELECT password_salt, password_hash FROM account_users WHERE id = ?",
+  ).bind(user.id).first();
+  if (!account || !(await passwordMatches(password, account))) {
+    return errorResponse("Le mot de passe actuel est incorrect.", 401);
+  }
+  const result = await env.DB.prepare("DELETE FROM account_users WHERE id = ?").bind(user.id).run();
+  if (!result.meta?.changes) return errorResponse("Ce compte n’existe plus.", 404);
+  return jsonResponse({ ok: true }, 200, sessionCookie(request, "", 0));
 }
 
 async function handlePasswordRecovery(request, env) {
@@ -400,6 +523,12 @@ async function handleApi(request, env) {
   if (request.method === "POST" && pathname === "/api/auth/register") return handleRegister(request, env);
   if (request.method === "POST" && pathname === "/api/auth/login") return handleLogin(request, env);
   if (request.method === "POST" && pathname === "/api/auth/recover") return handlePasswordRecovery(request, env);
+  if (request.method === "POST" && pathname === "/api/auth/change-password") return handlePasswordChange(request, env);
+  if (request.method === "POST" && pathname === "/api/auth/recovery/rotate") return handleRecoveryCodeRotation(request, env);
+  if (request.method === "GET" && pathname === "/api/auth/sessions") return handleAccountSessions(request, env);
+  if (request.method === "POST" && pathname === "/api/auth/sessions/revoke") return handleSessionRevocation(request, env);
+  if (request.method === "POST" && pathname === "/api/auth/sessions/revoke-others") return handleOtherSessionsRevocation(request, env);
+  if (request.method === "DELETE" && pathname === "/api/auth/account") return handleAccountDeletion(request, env);
   if (request.method === "POST" && pathname === "/api/auth/logout") return handleLogout(request, env);
   if (request.method === "GET" && pathname === "/api/auth/session") {
     const user = await getAccount(request, env);

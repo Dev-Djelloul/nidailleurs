@@ -67,11 +67,10 @@
             <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" /></svg>
           </button>
           <span class="theme-status" id="theme-status" role="status" aria-live="polite"></span>
-          <button class="account-button" id="account-button" type="button" aria-haspopup="dialog" aria-controls="account-modal" aria-label="Se connecter pour synchroniser mes données">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4.5 4.5 0 1 1 .8-8.93A5.5 5.5 0 0 1 18.5 11a3.5 3.5 0 0 1-.5 7H7Z" /><path d="M12 14v6m-2.5-2.5L12 20l2.5-2.5" /></svg>
-            <span id="account-button-label">Connexion</span>
+          <button class="account-button account-profile-button" id="profile-button" type="button" aria-haspopup="dialog" aria-controls="account-modal" aria-label="Ouvrir mon compte">
+            <span class="avatar account-profile-avatar" id="profile-button-avatar" aria-hidden="true">D</span>
+            <span class="account-profile-label" id="profile-button-label">Mon compte</span>
           </button>
-          <button class="avatar" id="profile-button" type="button" aria-label="Ouvrir mon espace personnel" aria-haspopup="dialog" aria-controls="profile-modal">D</button>
         </div>
       </header>
 
@@ -571,162 +570,199 @@
       </section>
     </div>
 
-    <div class="modal-backdrop profile-modal-backdrop" id="profile-modal" aria-hidden="true">
-      <section class="modal personal-modal" role="dialog" aria-modal="true" aria-labelledby="profile-title">
-        <div class="modal-heading">
-          <div class="profile-modal-avatar" id="profile-avatar-preview" aria-hidden="true">🌸</div>
-          <div><span class="section-kicker">MON PETIT ESPACE À MOI</span><h2 id="profile-title">Mon profil</h2></div>
-          <button class="modal-close" type="button" data-close-profile aria-label="Fermer">×</button>
-        </div>
-        <p class="modal-description">Un profil tout doux pour préparer tes messages et garder tes infos utiles à portée de main.</p>
-        <form id="profile-form" class="profile-form">
-          <div class="profile-grid">
-            <section class="profile-panel">
-              <h3>Mes coordonnées</h3>
-              <p id="profile-storage-note">Facultatives; en mode local, elles restent dans ce navigateur. Connecte-toi pour les synchroniser.</p>
-              <div class="profile-contact-grid">
-                <label class="field-label">Prénom ou signature
-                  <input id="profile-first-name" name="firstName" type="text" maxlength="60" autocomplete="given-name" required />
-                </label>
-                <label class="field-label">Nom
-                  <input id="profile-last-name" name="lastName" type="text" maxlength="80" autocomplete="family-name" />
-                </label>
-                <label class="field-label">Adresse e-mail
-                  <input id="profile-email" name="email" type="email" maxlength="160" autocomplete="email" />
-                </label>
-                <label class="field-label">Téléphone
-                  <input id="profile-phone" name="phone" type="tel" maxlength="40" autocomplete="tel" />
-                </label>
-                <label class="field-label profile-wide-field">Lien social ou professionnel
-                  <input id="profile-social-link" name="socialLink" type="url" maxlength="300" placeholder="https://…" />
-                </label>
-              </div>
-            </section>
-            <section class="profile-panel profile-avatar-panel">
-              <h3>Mon avatar</h3>
-              <p>Choisis un petit symbole ou ajoute ta photo.</p>
-              <div class="profile-avatar-choices" id="profile-avatar-choices" role="group" aria-label="Avatars proposés">
-                <button type="button" data-profile-avatar="🌸" aria-label="Avatar fleur">🌸</button>
-                <button type="button" data-profile-avatar="🏡" aria-label="Avatar maison">🏡</button>
-                <button type="button" data-profile-avatar="🌿" aria-label="Avatar feuille">🌿</button>
-                <button type="button" data-profile-avatar="☀️" aria-label="Avatar soleil">☀️</button>
-                <button type="button" data-profile-avatar="🐚" aria-label="Avatar coquillage">🐚</button>
-                <button type="button" data-profile-avatar="✦" aria-label="Avatar étoile">✦</button>
-              </div>
-              <label class="field-label profile-avatar-upload" for="profile-avatar-file">Ou choisir une photo
-                <input id="profile-avatar-file" type="file" accept="image/*" />
-              </label>
-              <p class="profile-subtle-status" id="profile-avatar-status" role="status" aria-live="polite"></p>
-            </section>
-          </div>
-
-          <section class="profile-panel profile-template-panel">
-            <div class="profile-section-heading">
-              <div><h3>Mes petits mots prêts à partir</h3><p>Choisis un modèle depuis une annonce, copie-le, puis relis-le avant de l’envoyer. Rien ne part automatiquement.</p></div>
-              <button type="button" class="secondary-button profile-add-template" id="add-profile-template">＋ Ajouter un modèle</button>
-            </div>
-            <div class="profile-template-list" id="profile-template-list"></div>
-            <p class="profile-token-note">Repères à glisser dans un modèle : <code>{{prenom}}</code>, <code>{{nom}}</code>, <code>{{annonce}}</code>, <code>{{ville}}</code>, <code>{{date}}</code>, <code>{{loyer}}</code>, <code>{{telephone}}</code>, <code>{{email}}</code>, <code>{{social}}</code>, <code>{{lien}}</code>.</p>
-          </section>
-
-          <section class="profile-panel profile-identity-panel">
-            <h3>Ma pièce d’identité</h3>
-            <p>Elle reste chiffrée sur cet appareil. Nid’Ailleurs ne l’envoie jamais automatiquement aux annonces.</p>
-            <label class="field-label">Choisir un fichier (PDF ou photo)
-              <input id="profile-id-file" type="file" accept="application/pdf,image/*,.heic,.heif" />
-            </label>
-            <div class="profile-contact-grid profile-vault-grid">
-              <div class="field-label">
-                <label for="profile-vault-passphrase">Mot de passe local</label>
-                <span class="password-field">
-                  <input id="profile-vault-passphrase" type="password" minlength="12" maxlength="200" autocomplete="off" />
-                  <button class="password-toggle" type="button" aria-label="Afficher le mot de passe" aria-controls="profile-vault-passphrase" aria-pressed="false" data-password-toggle>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.2 12s3.5-6 9.8-6 9.8 6 9.8 6-3.5 6-9.8 6-9.8-6-9.8-6Z" /><circle cx="12" cy="12" r="2.5" /><path class="password-eye-slash" d="m3 3 18 18" /></svg>
-                  </button>
-                </span>
-              </div>
-              <div class="field-label">
-                <label for="profile-vault-confirm">Confirmer pour enregistrer</label>
-                <span class="password-field">
-                  <input id="profile-vault-confirm" type="password" minlength="12" maxlength="200" autocomplete="off" />
-                  <button class="password-toggle" type="button" aria-label="Afficher le mot de passe" aria-controls="profile-vault-confirm" aria-pressed="false" data-password-toggle>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.2 12s3.5-6 9.8-6 9.8 6 9.8 6-3.5 6-9.8 6-9.8-6-9.8-6Z" /><circle cx="12" cy="12" r="2.5" /><path class="password-eye-slash" d="m3 3 18 18" /></svg>
-                  </button>
-                </span>
-              </div>
-            </div>
-            <p class="profile-vault-note">Au moins 12 caractères. Il n’est jamais enregistré : garde-le précieusement, il ne pourra pas être récupéré.</p>
-            <div class="profile-document-actions">
-              <button type="button" class="secondary-button" id="save-profile-id" disabled>Chiffrer et enregistrer</button>
-              <button type="button" class="secondary-button" id="download-profile-id" hidden>Déchiffrer et télécharger</button>
-              <button type="button" class="danger-button" id="delete-profile-id" hidden>Supprimer le document</button>
-            </div>
-            <p class="profile-document-status" id="profile-id-status" role="status" aria-live="polite">Aucun document enregistré.</p>
-          </section>
-
-          <p class="profile-status" id="profile-status" role="status" aria-live="polite"></p>
-          <div class="modal-actions">
-            <button type="button" class="secondary-button" data-close-profile>Fermer</button>
-            <button type="submit" class="primary-button">Enregistrer mon espace</button>
-          </div>
-        </form>
-      </section>
-    </div>
-
     <div class="modal-backdrop account-modal-backdrop" id="account-modal" aria-hidden="true">
-      <section class="modal account-modal" role="dialog" aria-modal="true" aria-labelledby="account-title">
+      <section class="modal account-workspace-modal" role="dialog" aria-modal="true" aria-labelledby="account-title">
         <div class="modal-heading">
-          <div class="account-modal-icon" aria-hidden="true">☁</div>
-          <div><span class="section-kicker">TON CARNET T’ACCOMPAGNE</span><h2 id="account-title">Synchroniser mes données</h2></div>
+          <div class="account-modal-icon" id="profile-avatar-preview" aria-hidden="true">🌸</div>
+          <div><span class="section-kicker">TON ESPACE, TOUT SIMPLEMENT</span><h2 id="account-title">Mon compte</h2></div>
           <button class="modal-close" type="button" data-close-account aria-label="Fermer">×</button>
         </div>
-        <p class="modal-description">Crée un compte ou connecte-toi pour retrouver ton carnet sur tes appareils. Ta pièce d’identité chiffrée reste sur cet appareil.</p>
-        <div class="account-mode-tabs" role="tablist" aria-label="Compte">
-          <button type="button" data-account-mode="login" role="tab" aria-selected="true">Connexion</button>
-          <button type="button" data-account-mode="register" role="tab" aria-selected="false">Créer un compte</button>
-          <button type="button" data-account-mode="recover" role="tab" aria-selected="false">Code de secours</button>
+        <p class="modal-description">Ton profil, tes réglages de sécurité et ta pièce d’identité chiffrée sont réunis ici.</p>
+        <div class="account-workspace-tabs" role="tablist" aria-label="Mon compte">
+          <button type="button" data-account-view="profile" role="tab" aria-selected="true">Mon profil</button>
+          <button type="button" data-account-view="security" role="tab" aria-selected="false">Sécurité</button>
         </div>
-        <form class="account-form" id="account-form">
-          <label class="field-label">Adresse e-mail
-            <input id="account-email" name="email" type="email" maxlength="254" autocomplete="username" required />
-          </label>
-          <div class="field-label">
-            <label id="account-password-label" for="account-password">Mot de passe</label>
-            <span class="password-field">
-              <input id="account-password" name="password" type="password" minlength="12" maxlength="200" autocomplete="current-password" required />
-              <button class="password-toggle" type="button" aria-label="Afficher le mot de passe" aria-controls="account-password" aria-pressed="false" data-password-toggle>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.2 12s3.5-6 9.8-6 9.8 6 9.8 6-3.5 6-9.8 6-9.8-6-9.8-6Z" /><circle cx="12" cy="12" r="2.5" /><path class="password-eye-slash" d="m3 3 18 18" /></svg>
-              </button>
-            </span>
-          </div>
-          <div class="field-label" id="account-password-confirm-wrap" hidden>
-            <label for="account-password-confirm">Confirmer le mot de passe</label>
-            <span class="password-field">
-              <input id="account-password-confirm" name="passwordConfirm" type="password" minlength="12" maxlength="200" autocomplete="new-password" />
-              <button class="password-toggle" type="button" aria-label="Afficher le mot de passe" aria-controls="account-password-confirm" aria-pressed="false" data-password-toggle>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.2 12s3.5-6 9.8-6 9.8 6 9.8 6-3.5 6-9.8 6-9.8-6-9.8-6Z" /><circle cx="12" cy="12" r="2.5" /><path class="password-eye-slash" d="m3 3 18 18" /></svg>
-              </button>
-            </span>
-          </div>
-          <label class="field-label" id="account-recovery-wrap" hidden>Code de secours
-            <input id="account-recovery-code" name="recoveryCode" type="text" maxlength="100" autocomplete="off" />
-          </label>
-          <div id="account-turnstile" class="account-turnstile" hidden></div>
-          <p class="account-form-note" id="account-form-note"></p>
-          <p class="form-error account-error" id="account-error" role="alert"></p>
-          <p class="profile-status account-status" id="account-status" role="status" aria-live="polite"></p>
-          <div class="modal-actions account-form-actions">
-            <button type="button" class="secondary-button" data-close-account>Continuer sans compte</button>
-            <button type="submit" class="primary-button" id="account-submit">Se connecter</button>
-          </div>
-        </form>
-        <section class="account-recovery-code-card" id="account-recovery-code-card" hidden aria-labelledby="account-recovery-title">
-          <h3 id="account-recovery-title">Garde ton code de secours</h3>
-          <p>Il ne sera montré qu’une fois. Conserve-le dans un endroit sûr : il permet de réinitialiser ton mot de passe.</p>
-          <code id="account-recovery-code-value"></code>
-          <button type="button" class="secondary-button" id="account-copy-recovery">Copier le code</button>
+        <section class="account-view-panel" id="account-profile-panel" data-account-view-panel="profile" role="tabpanel">
+          <form id="profile-form" class="profile-form">
+            <div class="profile-grid">
+              <section class="profile-panel">
+                <h3>Mes coordonnées</h3>
+                <p id="profile-storage-note">Facultatives; en mode local, elles restent dans ce navigateur. Connecte-toi pour les synchroniser.</p>
+                <div class="profile-contact-grid">
+                  <label class="field-label">Prénom ou signature
+                    <input id="profile-first-name" name="firstName" type="text" maxlength="60" autocomplete="given-name" required />
+                  </label>
+                  <label class="field-label">Nom
+                    <input id="profile-last-name" name="lastName" type="text" maxlength="80" autocomplete="family-name" />
+                  </label>
+                  <label class="field-label">Adresse e-mail
+                    <input id="profile-email" name="email" type="email" maxlength="160" autocomplete="email" />
+                  </label>
+                  <label class="field-label">Téléphone
+                    <input id="profile-phone" name="phone" type="tel" maxlength="40" autocomplete="tel" />
+                  </label>
+                  <label class="field-label profile-wide-field">Lien social ou professionnel
+                    <input id="profile-social-link" name="socialLink" type="url" maxlength="300" placeholder="https://…" />
+                  </label>
+                </div>
+              </section>
+              <section class="profile-panel profile-avatar-panel">
+                <h3>Mon avatar</h3>
+                <p>Choisis un petit symbole ou ajoute ta photo.</p>
+                <div class="profile-avatar-choices" id="profile-avatar-choices" role="group" aria-label="Avatars proposés">
+                  <button type="button" data-profile-avatar="🌸" aria-label="Avatar fleur">🌸</button>
+                  <button type="button" data-profile-avatar="🏡" aria-label="Avatar maison">🏡</button>
+                  <button type="button" data-profile-avatar="🌿" aria-label="Avatar feuille">🌿</button>
+                  <button type="button" data-profile-avatar="☀️" aria-label="Avatar soleil">☀️</button>
+                  <button type="button" data-profile-avatar="🐚" aria-label="Avatar coquillage">🐚</button>
+                  <button type="button" data-profile-avatar="✦" aria-label="Avatar étoile">✦</button>
+                </div>
+                <label class="field-label profile-avatar-upload" for="profile-avatar-file">Ou choisir une photo
+                  <input id="profile-avatar-file" type="file" accept="image/*" />
+                </label>
+                <p class="profile-subtle-status" id="profile-avatar-status" role="status" aria-live="polite"></p>
+              </section>
+            </div>
+            <section class="profile-panel profile-template-panel">
+              <div class="profile-section-heading">
+                <div><h3>Mes petits mots prêts à partir</h3><p>Choisis un modèle depuis une annonce, copie-le, puis relis-le avant de l’envoyer. Rien ne part automatiquement.</p></div>
+                <button type="button" class="secondary-button profile-add-template" id="add-profile-template">＋ Ajouter un modèle</button>
+              </div>
+              <div class="profile-template-list" id="profile-template-list"></div>
+              <p class="profile-token-note">Repères à glisser dans un modèle : <code>{{prenom}}</code>, <code>{{nom}}</code>, <code>{{annonce}}</code>, <code>{{ville}}</code>, <code>{{date}}</code>, <code>{{loyer}}</code>, <code>{{telephone}}</code>, <code>{{email}}</code>, <code>{{social}}</code>, <code>{{lien}}</code>.</p>
+            </section>
+            <p class="profile-status" id="profile-status" role="status" aria-live="polite"></p>
+            <div class="modal-actions">
+              <button type="button" class="secondary-button" data-close-account>Fermer</button>
+              <button type="submit" class="primary-button">Enregistrer mon profil</button>
+            </div>
+          </form>
         </section>
-        <button type="button" class="account-logout-button" id="account-logout" hidden>Se déconnecter</button>
+        <section class="account-view-panel" id="account-security-panel" data-account-view-panel="security" role="tabpanel" hidden>
+          <div class="security-panel">
+            <section class="account-auth-panel" id="account-auth-panel">
+              <p class="security-panel-intro">Connecte-toi pour synchroniser ton carnet et gérer la sécurité du compte. Ton identité chiffrée reste sur cet appareil.</p>
+              <div class="account-mode-tabs" role="tablist" aria-label="Connexion ou création de compte">
+                <button type="button" data-account-mode="login" role="tab" aria-selected="true">Connexion</button>
+                <button type="button" data-account-mode="register" role="tab" aria-selected="false">Créer un compte</button>
+                <button type="button" data-account-mode="recover" role="tab" aria-selected="false">Code de secours</button>
+              </div>
+              <form class="account-form" id="account-form">
+                <label class="field-label">Adresse e-mail
+                  <input id="account-email" name="email" type="email" maxlength="254" autocomplete="username" required />
+                </label>
+                <div class="field-label">
+                  <label id="account-password-label" for="account-password">Mot de passe</label>
+                  <span class="password-field">
+                    <input id="account-password" name="password" type="password" minlength="12" maxlength="200" autocomplete="current-password" required />
+                    <button class="password-toggle" type="button" aria-label="Afficher le mot de passe" aria-controls="account-password" aria-pressed="false" data-password-toggle>
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.2 12s3.5-6 9.8-6 9.8 6 9.8 6-3.5 6-9.8 6-9.8-6-9.8-6Z" /><circle cx="12" cy="12" r="2.5" /><path class="password-eye-slash" d="m3 3 18 18" /></svg>
+                    </button>
+                  </span>
+                </div>
+                <div class="field-label" id="account-password-confirm-wrap" hidden>
+                  <label for="account-password-confirm">Confirmer le mot de passe</label>
+                  <span class="password-field">
+                    <input id="account-password-confirm" name="passwordConfirm" type="password" minlength="12" maxlength="200" autocomplete="new-password" />
+                    <button class="password-toggle" type="button" aria-label="Afficher le mot de passe" aria-controls="account-password-confirm" aria-pressed="false" data-password-toggle>
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.2 12s3.5-6 9.8-6 9.8 6 9.8 6-3.5 6-9.8 6-9.8-6-9.8-6Z" /><circle cx="12" cy="12" r="2.5" /><path class="password-eye-slash" d="m3 3 18 18" /></svg>
+                    </button>
+                  </span>
+                </div>
+                <label class="field-label" id="account-recovery-wrap" hidden>Code de secours
+                  <input id="account-recovery-code" name="recoveryCode" type="text" maxlength="100" autocomplete="off" />
+                </label>
+                <div id="account-turnstile" class="account-turnstile" hidden></div>
+                <p class="account-form-note" id="account-form-note"></p>
+                <p class="form-error account-error" id="account-error" role="alert"></p>
+                <p class="profile-status account-status" id="account-status" role="status" aria-live="polite"></p>
+                <div class="modal-actions account-form-actions">
+                  <button type="button" class="secondary-button" data-close-account>Continuer sans compte</button>
+                  <button type="submit" class="primary-button" id="account-submit">Se connecter</button>
+                </div>
+              </form>
+            </section>
+            <section class="account-recovery-code-card" id="account-recovery-code-card" hidden aria-labelledby="account-recovery-title">
+              <h3 id="account-recovery-title">Garde ton code de secours</h3>
+              <p>Il ne sera montré qu’une fois. Conserve-le dans un endroit sûr : il permet de réinitialiser ton mot de passe.</p>
+              <code id="account-recovery-code-value"></code>
+              <button type="button" class="secondary-button" id="account-copy-recovery">Copier le code</button>
+            </section>
+            <section class="account-security-controls" id="account-security-controls" hidden aria-labelledby="account-security-title">
+              <div class="security-account-summary">
+                <div><span class="section-kicker">COMPTE CONNECTÉ</span><h3 id="account-security-title">Sécurité du compte</h3><p id="account-security-email"></p></div>
+                <button type="button" class="secondary-button" id="account-logout">Se déconnecter</button>
+              </div>
+              <form class="security-form" id="account-password-change-form">
+                <h4>Changer le mot de passe</h4>
+                <label class="field-label">Mot de passe actuel
+                  <span class="password-field"><input id="account-current-password" type="password" autocomplete="current-password" required /><button class="password-toggle" type="button" aria-label="Afficher le mot de passe" aria-controls="account-current-password" aria-pressed="false" data-password-toggle><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.2 12s3.5-6 9.8-6 9.8 6 9.8 6-3.5 6-9.8 6-9.8-6-9.8-6Z" /><circle cx="12" cy="12" r="2.5" /><path class="password-eye-slash" d="m3 3 18 18" /></svg></button></span>
+                </label>
+                <label class="field-label">Nouveau mot de passe
+                  <span class="password-field"><input id="account-new-password" type="password" minlength="12" maxlength="200" autocomplete="new-password" required /><button class="password-toggle" type="button" aria-label="Afficher le mot de passe" aria-controls="account-new-password" aria-pressed="false" data-password-toggle><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.2 12s3.5-6 9.8-6 9.8 6 9.8 6-3.5 6-9.8 6-9.8-6-9.8-6Z" /><circle cx="12" cy="12" r="2.5" /><path class="password-eye-slash" d="m3 3 18 18" /></svg></button></span>
+                </label>
+                <label class="field-label">Confirmer le nouveau mot de passe
+                  <span class="password-field"><input id="account-new-password-confirm" type="password" minlength="12" maxlength="200" autocomplete="new-password" required /><button class="password-toggle" type="button" aria-label="Afficher le mot de passe" aria-controls="account-new-password-confirm" aria-pressed="false" data-password-toggle><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.2 12s3.5-6 9.8-6 9.8 6 9.8 6-3.5 6-9.8 6-9.8-6-9.8-6Z" /><circle cx="12" cy="12" r="2.5" /><path class="password-eye-slash" d="m3 3 18 18" /></svg></button></span>
+                </label>
+                <button type="submit" class="primary-button">Mettre à jour le mot de passe</button>
+              </form>
+              <form class="security-form" id="account-recovery-rotate-form">
+                <h4>Code de secours</h4>
+                <p>Renouvelle-le si tu penses qu’il a été vu par quelqu’un. Le nouveau code ne sera affiché qu’une fois.</p>
+                <label class="field-label">Mot de passe actuel
+                  <span class="password-field"><input id="account-recovery-password" type="password" autocomplete="current-password" required /><button class="password-toggle" type="button" aria-label="Afficher le mot de passe" aria-controls="account-recovery-password" aria-pressed="false" data-password-toggle><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.2 12s3.5-6 9.8-6 9.8 6 9.8 6-3.5 6-9.8 6-9.8-6-9.8-6Z" /><circle cx="12" cy="12" r="2.5" /><path class="password-eye-slash" d="m3 3 18 18" /></svg></button></span>
+                </label>
+                <button type="submit" class="secondary-button">Renouveler mon code</button>
+              </form>
+              <section class="security-form account-sessions-panel" aria-labelledby="account-sessions-title">
+                <div class="profile-section-heading"><div><h4 id="account-sessions-title">Sessions ouvertes</h4><p>Ferme les accès que tu ne reconnais plus.</p></div><button type="button" class="secondary-button" id="account-revoke-other-sessions">Fermer les autres sessions</button></div>
+                <div id="account-sessions-list" class="account-sessions-list" aria-live="polite"></div>
+              </section>
+              <form class="security-form account-delete-form" id="account-delete-form">
+                <h4>Supprimer le compte</h4>
+                <p>Le compte et son carnet synchronisé seront supprimés de D1. La pièce d’identité chiffrée reste séparée sur cet appareil; les copies locales déjà présentes sur tes autres appareils devront être effacées sur chacun d’eux.</p>
+                <label class="field-label">Mot de passe actuel
+                  <span class="password-field"><input id="account-delete-password" type="password" autocomplete="current-password" required /><button class="password-toggle" type="button" aria-label="Afficher le mot de passe" aria-controls="account-delete-password" aria-pressed="false" data-password-toggle><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.2 12s3.5-6 9.8-6 9.8 6 9.8 6-3.5 6-9.8 6-9.8-6-9.8-6Z" /><circle cx="12" cy="12" r="2.5" /><path class="password-eye-slash" d="m3 3 18 18" /></svg></button></span>
+                </label>
+                <label class="field-label">Tape SUPPRIMER pour confirmer
+                  <input id="account-delete-confirmation" type="text" maxlength="16" autocomplete="off" required />
+                </label>
+                <button type="submit" class="danger-button">Supprimer définitivement mon compte</button>
+              </form>
+            </section>
+            <section class="profile-panel profile-identity-panel security-identity-panel" aria-labelledby="profile-identity-title">
+              <h3 id="profile-identity-title">Pièce d’identité · cet appareil uniquement</h3>
+              <p>Le document reste chiffré ici, avec le mot de passe local que tu choisis. Il n’est jamais synchronisé ni envoyé automatiquement.</p>
+              <label class="field-label">Choisir un fichier (PDF ou photo)
+                <input id="profile-id-file" type="file" accept="application/pdf,image/*,.heic,.heif" />
+              </label>
+              <div class="profile-contact-grid profile-vault-grid">
+                <div class="field-label">
+                  <label for="profile-vault-passphrase">Mot de passe local</label>
+                  <span class="password-field">
+                    <input id="profile-vault-passphrase" type="password" minlength="12" maxlength="200" autocomplete="off" />
+                    <button class="password-toggle" type="button" aria-label="Afficher le mot de passe" aria-controls="profile-vault-passphrase" aria-pressed="false" data-password-toggle><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.2 12s3.5-6 9.8-6 9.8 6 9.8 6-3.5 6-9.8 6-9.8-6-9.8-6Z" /><circle cx="12" cy="12" r="2.5" /><path class="password-eye-slash" d="m3 3 18 18" /></svg></button>
+                  </span>
+                </div>
+                <div class="field-label">
+                  <label for="profile-vault-confirm">Confirmer pour enregistrer</label>
+                  <span class="password-field">
+                    <input id="profile-vault-confirm" type="password" minlength="12" maxlength="200" autocomplete="off" />
+                    <button class="password-toggle" type="button" aria-label="Afficher le mot de passe" aria-controls="profile-vault-confirm" aria-pressed="false" data-password-toggle><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.2 12s3.5-6 9.8-6 9.8 6 9.8 6-3.5 6-9.8 6-9.8-6-9.8-6Z" /><circle cx="12" cy="12" r="2.5" /><path class="password-eye-slash" d="m3 3 18 18" /></svg></button>
+                  </span>
+                </div>
+              </div>
+              <p class="profile-vault-note">Au moins 12 caractères. Il n’est jamais enregistré : garde-le précieusement, il ne pourra pas être récupéré.</p>
+              <div class="profile-document-actions">
+                <button type="button" class="secondary-button" id="save-profile-id" disabled>Chiffrer et enregistrer</button>
+                <button type="button" class="secondary-button" id="download-profile-id" hidden>Déchiffrer et télécharger</button>
+                <button type="button" class="danger-button" id="delete-profile-id" hidden>Supprimer le document</button>
+              </div>
+              <p class="profile-document-status" id="profile-id-status" role="status" aria-live="polite">Aucun document enregistré.</p>
+            </section>
+            <p class="profile-status account-security-status" id="account-security-status" role="status" aria-live="polite"></p>
+          </div>
+        </section>
       </section>
     </div>
 
@@ -743,15 +779,16 @@
         <div class="technical-detail-list">
           <section>
             <h3>Ton carnet, avec ou sans compte</h3>
-            <p>Sans compte, tes logements, jalons, tâches, coordonnées de profil, modèles de message, sites suivis et préférences restent dans le stockage local de ce navigateur. Si tu crées un compte, ces données sont synchronisées dans la base Cloudflare D1 associée à ce compte et tu peux les retrouver en te connectant sur un autre appareil. La création de comptes est proposée uniquement lorsque la base et la vérification anti-robot sont configurées. Un effacement du navigateur peut supprimer la copie locale ; l’export JSON sauvegarde les logements et leurs images. Le compte à rebours utilise l’heure locale de ton appareil et atteint zéro au début de la date choisie. Le fichier .ics contient les rendez-vous, leurs notes et les informations du logement associé (dont l’adresse et le lien) ainsi que les tâches de préparation : vérifie-le avant de l’importer dans un autre calendrier. La carte sociale réunit les étapes, la préparation et l’annonce choisie (photo, nom, ville, loyer et statut) ; l’adresse exacte n’y apparaît que si tu l’actives. Ces informations ne sont transmises à un réseau qu’après ton action de partage. Les photos importées sont réduites avant l’enregistrement ; les photos par lien restent hébergées par leur source.</p>
+            <p>Sans compte, tes logements, jalons, visites, relances, tâches, coordonnées de profil, modèles de message, sites suivis et préférences restent dans le stockage local de ce navigateur. Avec un compte, ce carnet est synchronisé dans la base Cloudflare D1 associée et peut être retrouvé sur un autre appareil. Si cet appareil contient déjà le carnet d’un autre compte, Nid’Ailleurs te demande avant de le transférer ou de le remplacer. La création de comptes est proposée uniquement lorsque la base et la vérification anti-robot sont configurées. Un effacement du navigateur peut supprimer la copie locale; l’export JSON sauvegarde les logements et leurs images. Le compte à rebours suit l’heure locale et atteint zéro au début de la date choisie. Le fichier .ics contient les rendez-vous, leurs notes et les informations du logement associé (dont l’adresse et le lien), ainsi que les tâches de préparation : vérifie-le avant de l’importer dans un autre calendrier. La carte sociale réunit les étapes, la préparation et l’annonce choisie (photo, nom, ville, loyer et statut); l’adresse exacte n’y apparaît que si tu l’actives. Ces informations ne sont transmises à un réseau qu’après ton action de partage. Les photos importées sont réduites avant l’enregistrement; les photos par lien restent hébergées par leur source.</p>
           </section>
           <section>
-            <h3>Profil et pièce d’identité</h3>
-            <p>Les coordonnées et modèles de message du profil restent dans le stockage local du navigateur sans compte et sont synchronisés avec ton compte si tu te connectes. La pièce d’identité est conservée séparément dans IndexedDB, chiffrée dans ton navigateur avec le mot de passe que tu choisis ; ce mot de passe n’est pas enregistré. Si tu l’oublies, le document ne peut pas être récupéré. Il n’est jamais synchronisé, inclus dans l’export JSON ni envoyé automatiquement à une annonce : tu le déchiffres et le joins toi-même si tu le souhaites.</p>
+            <h3>Mon compte, en deux onglets</h3>
+            <p>Le bouton unique avec ton avatar ouvre « Mon profil » et « Sécurité ». Tes coordonnées, ton avatar et tes modèles de message se règlent dans le profil; avec un compte, ils sont synchronisés dans D1. La pièce d’identité se gère dans « Sécurité » et reste séparée dans IndexedDB, chiffrée dans ton navigateur avec le mot de passe local que tu choisis; ce mot de passe n’est pas enregistré. Si tu l’oublies, le document ne peut pas être récupéré. Il n’est jamais synchronisé, inclus dans l’export JSON ni envoyé automatiquement à une annonce.</p>
           </section>
           <section>
-            <h3>Connexion et récupération</h3>
-            <p>Les mots de passe sont hachés côté Worker et les sessions utilisent un cookie protégé. Le code de secours, affiché une seule fois, sert à choisir un nouveau mot de passe ; aucun e-mail de vérification ou de récupération n’est envoyé. Turnstile protège la création de comptes et celle-ci reste indisponible tant que le service n’est pas configuré.</p>
+            <h3>Sécurité, sessions et suppression</h3>
+            <p>Dans « Sécurité », tu peux changer ton mot de passe, renouveler le code de secours affiché une seule fois, fermer une session ou toutes les autres, et supprimer ton compte. Le mot de passe est haché côté Worker; les sessions utilisent des cookies protégés et la liste indique leur date d’ouverture et d’expiration, sans adresse IP ni nom d’appareil. Aucun e-mail de vérification ou de récupération n’est envoyé; Turnstile protège la création de comptes.</p>
+            <p>La suppression efface le compte et le carnet synchronisé dans D1, ainsi que la copie de ce navigateur. La pièce d’identité chiffrée reste séparée sur cet appareil. Les copies locales déjà présentes sur tes autres appareils ne peuvent pas être supprimées à distance; efface-les sur chacun d’eux si tu ne veux plus les conserver.</p>
           </section>
           <section>
             <h3>Le globe et les adresses</h3>
