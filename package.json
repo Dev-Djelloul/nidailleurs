@@ -2,7 +2,9 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "deploy:dry-run": "wrangler deploy --dry-run"
+    "deploy:dry-run": "wrangler deploy --dry-run",
+    "db:migrate:local": "wrangler d1 migrations apply nidailleurs-accounts --local",
+    "db:migrate:remote": "wrangler d1 migrations apply nidailleurs-accounts --remote"
   },
   "devDependencies": {
     "wrangler": "^4.158.0"

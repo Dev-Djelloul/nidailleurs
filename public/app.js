@@ -2,6 +2,9 @@ const STORAGE_KEY = "nidailleurs.listings.v1";
 const CALENDAR_STORAGE_KEY = "nidailleurs.calendar.v1";
 const PROFILE_STORAGE_KEY = "nidailleurs.profile.v1";
 const RESOURCE_TRACKING_KEY = "nidailleurs.resource-tracking.v1";
+const ACCOUNT_USER_KEY = "nidailleurs.account-user.v1";
+const ACCOUNT_REVISION_KEY = "nidailleurs.account-revision.v1";
+const ACCOUNT_PENDING_KEY = "nidailleurs.account-pending.v1";
 const PRIVATE_DOCUMENT_DB = "nidailleurs-private-documents.v1";
 const PRIVATE_DOCUMENT_STORE = "documents";
 const PRIVATE_DOCUMENT_ID = "identity-document";
@@ -367,7 +370,6 @@ const elements = {
   confirmMessage: document.querySelector("#confirm-message"),
   confirmCancel: document.querySelector("#confirm-cancel"),
   confirmAccept: document.querySelector("#confirm-accept"),
-  siteTooltip: document.querySelector("#site-tooltip"),
   themeToggle: document.querySelector("#theme-toggle"),
   themeStatus: document.querySelector("#theme-status"),
   backToTop: document.querySelector("#back-to-top"),
@@ -436,12 +438,37 @@ const elements = {
   resourceGrid: document.querySelector("#resource-grid"),
   resourceFilters: document.querySelector("#resource-filters"),
   resourceTrackingStatus: document.querySelector("#resource-tracking-status"),
+  accountButton: document.querySelector("#account-button"),
+  accountButtonLabel: document.querySelector("#account-button-label"),
+  accountModal: document.querySelector("#account-modal"),
+  accountCacheGate: document.querySelector("#account-cache-gate"),
+  accountCacheMessage: document.querySelector("#account-cache-message"),
+  accountCacheLogin: document.querySelector("#account-cache-login"),
+  accountForm: document.querySelector("#account-form"),
+  accountEmail: document.querySelector("#account-email"),
+  accountPasswordLabel: document.querySelector("#account-password-label"),
+  accountPasswordLabel: document.querySelector("#account-password-label"),
+  accountPassword: document.querySelector("#account-password"),
+  accountPasswordConfirmWrap: document.querySelector("#account-password-confirm-wrap"),
+  accountPasswordConfirm: document.querySelector("#account-password-confirm"),
+  accountRecoveryWrap: document.querySelector("#account-recovery-wrap"),
+  accountRecoveryCode: document.querySelector("#account-recovery-code"),
+  accountTurnstile: document.querySelector("#account-turnstile"),
+  accountFormNote: document.querySelector("#account-form-note"),
+  accountError: document.querySelector("#account-error"),
+  accountStatus: document.querySelector("#account-status"),
+  accountSubmit: document.querySelector("#account-submit"),
+  accountLogout: document.querySelector("#account-logout"),
+  accountRecoveryCard: document.querySelector("#account-recovery-code-card"),
+  accountRecoveryCodeValue: document.querySelector("#account-recovery-code-value"),
+  accountCopyRecovery: document.querySelector("#account-copy-recovery"),
   travelCountrySearch: document.querySelector("#travel-country-search"),
   travelCountryCount: document.querySelector("#travel-country-count"),
   travelCountryRegions: document.querySelector("#travel-country-regions"),
   profileButton: document.querySelector("#profile-button"),
   profileModal: document.querySelector("#profile-modal"),
   profileForm: document.querySelector("#profile-form"),
+  profileStorageNote: document.querySelector("#profile-storage-note"),
   profileTemplates: document.querySelector("#profile-template-list"),
   profileAddTemplate: document.querySelector("#add-profile-template"),
   profileStatus: document.querySelector("#profile-status"),
@@ -462,6 +489,22 @@ let listings = readListings();
 let calendar = readCalendar();
 let profile = readProfile();
 let trackedResources = readResourceTracking();
+let accountSession = null;
+let accountRevision = null;
+let accountTurnstileWidgetId = null;
+let accountTurnstileSitekey = "";
+let accountTurnstileLoadPromise = null;
+let accountSyncTimer = 0;
+let accountSyncInProgress = false;
+let accountSyncQueued = false;
+let applyingAccountSnapshot = false;
+let accountMode = "login";
+let accountTrigger = null;
+try {
+  if (localStorage.getItem(ACCOUNT_USER_KEY)) document.body.classList.add("account-cache-checking");
+} catch {
+  document.body.classList.remove("account-cache-checking");
+}
 let profileDraftAvatar = null;
 let profileTrigger = null;
 let activeResourceFilter = "all";
@@ -497,8 +540,6 @@ let photoImportToken = 0;
 let photoImportInProgress = false;
 let confirmResolver = null;
 let confirmTrigger = null;
-let siteTooltipTimer = 0;
-let siteTooltipTarget = null;
 let lastRoadmapDate = "";
 let shareListingId = "";
 let shareCardBlob = null;
@@ -567,10 +608,428 @@ function readProfile() {
 function saveProfile() {
   try {
     localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
+    scheduleAccountSync();
     return true;
   } catch {
     elements.profileStatus.textContent = "Ton espace n’a pas pu être enregistré. Réduis la taille de ta photo ou libère un peu de place dans le navigateur.";
     return false;
+  }
+}
+
+function markAccountCacheVerified() {
+  document.body.classList.remove("account-cache-checking");
+}
+
+function markAccountCacheLocked(message) {
+  document.body.classList.add("account-cache-checking");
+  elements.accountCacheMessage.textContent = message;
+}
+
+function hasLocalAccountData() {
+  const defaultCalendarTasks = DEFAULT_TASKS.length;
+  const hasCustomProfile = Boolean(profile.firstName || profile.lastName || profile.email || profile.phone || profile.socialLink)
+    || JSON.stringify(profile.templates) !== JSON.stringify(DEFAULT_PROFILE_TEMPLATES);
+  return listings.length > 0
+    || calendar.events.length > 0
+    || calendar.tasks.length !== defaultCalendarTasks
+    || calendar.tasks.some((task) => task.done || !task.starter)
+    || trackedResources.length > 0
+    || hasCustomProfile;
+}
+
+function setAccountSnapshotLocally(data, userId, revision) {
+  const values = new Map([
+    [STORAGE_KEY, JSON.stringify(data.listings)],
+    [CALENDAR_STORAGE_KEY, JSON.stringify(data.calendar)],
+    [PROFILE_STORAGE_KEY, JSON.stringify(data.profile)],
+    [RESOURCE_TRACKING_KEY, JSON.stringify(data.trackedResources)],
+    [COLOR_THEME_KEY, data.colorTheme],
+    [FONT_THEME_KEY, data.fontTheme],
+    [ACCOUNT_USER_KEY, userId],
+    [ACCOUNT_REVISION_KEY, revision || ""],
+    [ACCOUNT_PENDING_KEY, ""],
+  ]);
+  const previous = new Map([...values.keys()].map((key) => [key, localStorage.getItem(key)]));
+  try {
+    values.forEach((value, key) => localStorage.setItem(key, value));
+  } catch {
+    previous.forEach((value, key) => {
+      if (value === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, value);
+    });
+    throw new Error("Le navigateur n’a pas assez d’espace pour charger le carnet synchronisé.");
+  }
+  applyingAccountSnapshot = true;
+  try {
+    listings = readListings();
+    calendar = readCalendar();
+    profile = readProfile();
+    trackedResources = readResourceTracking();
+    document.body.dataset.fontTheme = data.fontTheme;
+    document.querySelectorAll("[data-font-theme]").forEach((button) => {
+      button.setAttribute("aria-pressed", String(button.dataset.fontTheme === data.fontTheme));
+    });
+    applyColorTheme(data.colorTheme);
+    updateHeaderAvatar();
+    renderHousingResources(activeResourceFilter);
+    renderAll();
+    renderCalendar();
+  } finally {
+    applyingAccountSnapshot = false;
+  }
+}
+
+function captureAccountData() {
+  return {
+    listings,
+    calendar,
+    profile,
+    trackedResources,
+    colorTheme: document.body.dataset.theme === "light" ? "light" : "dark",
+    fontTheme: FONT_THEMES.includes(document.body.dataset.fontTheme) ? document.body.dataset.fontTheme : "tender",
+  };
+}
+
+async function accountApi(path, { method = "GET", data = null } = {}) {
+  const response = await fetch(path, {
+    method,
+    credentials: "same-origin",
+    headers: data ? { "Content-Type": "application/json" } : {},
+    body: data ? JSON.stringify(data) : undefined,
+  });
+  let result;
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error("Le service de compte n’est pas disponible sur cet aperçu.");
+  }
+  if (!response.ok) throw new Error(result.error || "La demande n’a pas abouti. Réessaie.");
+  return result;
+}
+
+function updateAccountButton() {
+  if (accountSession) {
+    elements.accountButtonLabel.textContent = "Mon compte";
+    elements.accountButton.setAttribute("aria-label", `Compte synchronisé : ${accountSession.email}`);
+    elements.accountButton.dataset.signedIn = "true";
+    elements.profileStorageNote.textContent = "Tes coordonnées et modèles sont liés à ton compte et synchronisés entre tes appareils.";
+  } else {
+    elements.accountButtonLabel.textContent = "Connexion";
+    elements.accountButton.setAttribute("aria-label", "Se connecter pour synchroniser mon carnet");
+    delete elements.accountButton.dataset.signedIn;
+    elements.profileStorageNote.textContent = "Facultatives; en mode local, elles restent dans ce navigateur. Connecte-toi pour les synchroniser.";
+  }
+}
+
+function updateAccountMode(mode) {
+  accountMode = ["login", "register", "recover"].includes(mode) ? mode : "login";
+  elements.accountModal.querySelectorAll("[data-account-mode]").forEach((tab) => {
+    const selected = tab.dataset.accountMode === accountMode;
+    tab.setAttribute("aria-selected", String(selected));
+  });
+  const isRegister = accountMode === "register";
+  const isRecover = accountMode === "recover";
+  elements.accountPasswordLabel.firstChild.textContent = isRecover ? "Nouveau mot de passe" : "Mot de passe";
+  elements.accountPassword.autocomplete = accountMode === "login" ? "current-password" : "new-password";
+  elements.accountPasswordConfirmWrap.hidden = !isRegister && !isRecover;
+  elements.accountPasswordConfirm.required = isRegister || isRecover;
+  elements.accountRecoveryWrap.hidden = !isRecover;
+  elements.accountRecoveryCode.required = isRecover;
+  elements.accountTurnstile.hidden = !isRegister;
+  elements.accountSubmit.textContent = isRegister ? "Créer mon compte" : isRecover ? "Réinitialiser le mot de passe" : "Se connecter";
+  elements.accountFormNote.textContent = isRegister
+    ? "Au moins 12 caractères. Un code de secours s’affichera une seule fois après la création."
+    : isRecover
+      ? "Le code de secours généré lors de l’inscription permet de choisir un nouveau mot de passe."
+      : "Tes données restent locales tant que tu ne te connectes pas à un compte.";
+  elements.accountError.textContent = "";
+  elements.accountError.classList.remove("visible");
+  elements.accountRecoveryCard.hidden = true;
+  if (isRegister) void setupAccountTurnstile();
+  else removeAccountTurnstile();
+}
+
+function openAccountModal() {
+  accountTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  elements.accountError.textContent = "";
+  elements.accountError.classList.remove("visible");
+  elements.accountStatus.textContent = "";
+  elements.accountRecoveryCard.hidden = true;
+  elements.accountLogout.hidden = !accountSession;
+  elements.accountForm.hidden = Boolean(accountSession);
+  if (accountSession) {
+    elements.accountStatus.textContent = `Ton carnet est lié au compte ${accountSession.email}.`;
+  } else {
+    updateAccountMode("login");
+  }
+  elements.accountModal.classList.add("open");
+  elements.accountModal.setAttribute("aria-hidden", "false");
+  window.setTimeout(() => elements.accountModal.querySelector("[data-close-account]").focus(), 0);
+}
+
+function closeAccountModal() {
+  elements.accountModal.classList.remove("open");
+  elements.accountModal.setAttribute("aria-hidden", "true");
+  removeAccountTurnstile();
+  if (accountTrigger?.isConnected) accountTrigger.focus();
+  accountTrigger = null;
+}
+
+function setAccountError(message) {
+  elements.accountError.textContent = message;
+  elements.accountError.classList.toggle("visible", Boolean(message));
+}
+
+async function setupAccountTurnstile() {
+  setAccountError("");
+  try {
+    const config = await accountApi("/api/config");
+    if (!config.registrationEnabled || !config.sitekey) {
+      setAccountError("L’inscription synchronisée n’est pas encore configurée sur cet aperçu.");
+      return;
+    }
+    accountTurnstileSitekey = config.sitekey;
+    await loadTurnstileApi();
+    if (accountMode !== "register") return;
+    removeAccountTurnstile();
+    elements.accountTurnstile.hidden = false;
+    accountTurnstileWidgetId = window.turnstile.render(elements.accountTurnstile, {
+      sitekey: accountTurnstileSitekey,
+      action: "signup",
+      theme: document.body.dataset.theme === "dark" ? "dark" : "light",
+      "error-callback": () => setAccountError("La vérification n’a pas pu démarrer. Réessaie."),
+    });
+  } catch (error) {
+    accountTurnstileLoadPromise = null;
+    setAccountError(error instanceof Error ? error.message : "La vérification anti-robot n’a pas pu démarrer.");
+  }
+}
+
+function loadTurnstileApi() {
+  if (window.turnstile) return Promise.resolve();
+  if (accountTurnstileLoadPromise) return accountTurnstileLoadPromise;
+  accountTurnstileLoadPromise = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    script.async = true;
+    script.defer = true;
+    script.onload = () => window.turnstile ? resolve() : reject(new Error("Le service de vérification est indisponible."));
+    script.onerror = () => reject(new Error("Impossible de charger la vérification anti-robot."));
+    document.head.append(script);
+  });
+  return accountTurnstileLoadPromise;
+}
+
+function removeAccountTurnstile() {
+  if (accountTurnstileWidgetId !== null && window.turnstile) {
+    window.turnstile.remove(accountTurnstileWidgetId);
+  }
+  accountTurnstileWidgetId = null;
+  elements.accountTurnstile.replaceChildren();
+  elements.accountTurnstile.hidden = true;
+}
+
+async function syncAccountSnapshot(data = captureAccountData(), baseRevision = accountRevision) {
+  if (!accountSession) throw new Error("Connecte-toi avant de synchroniser le carnet.");
+  const result = await accountApi("/api/sync", { method: "PUT", data: { baseRevision, data } });
+  accountRevision = result.revision;
+  localStorage.setItem(ACCOUNT_USER_KEY, accountSession.id);
+  localStorage.setItem(ACCOUNT_REVISION_KEY, accountRevision);
+  localStorage.removeItem(ACCOUNT_PENDING_KEY);
+}
+
+function scheduleAccountSync() {
+  if (!accountSession || applyingAccountSnapshot) return;
+  try {
+    localStorage.setItem(ACCOUNT_PENDING_KEY, "1");
+  } catch {
+    elements.accountStatus.textContent = "Le navigateur n’a pas pu noter les changements à synchroniser.";
+    return;
+  }
+  window.clearTimeout(accountSyncTimer);
+  accountSyncTimer = window.setTimeout(() => void flushAccountSync(), 900);
+}
+
+async function flushAccountSync() {
+  if (!accountSession || applyingAccountSnapshot) return false;
+  if (accountSyncInProgress) {
+    accountSyncQueued = true;
+    return false;
+  }
+  accountSyncInProgress = true;
+  elements.accountStatus.textContent = "Synchronisation de ton carnet…";
+  try {
+    await syncAccountSnapshot();
+    elements.accountStatus.textContent = "Ton carnet est synchronisé.";
+    return true;
+  } catch (error) {
+    elements.accountStatus.textContent = error instanceof Error ? error.message : "La synchronisation a échoué. Tes changements restent enregistrés sur cet appareil.";
+    return false;
+  } finally {
+    accountSyncInProgress = false;
+    if (accountSyncQueued) {
+      accountSyncQueued = false;
+      scheduleAccountSync();
+    }
+  }
+}
+
+async function loadAccountSnapshot(user) {
+  const result = await accountApi("/api/sync");
+  const localUserId = localStorage.getItem(ACCOUNT_USER_KEY);
+  const hasPendingLocalChanges = localStorage.getItem(ACCOUNT_PENDING_KEY) === "1";
+  const localRevision = localStorage.getItem(ACCOUNT_REVISION_KEY) || null;
+  if (localUserId === user.id && hasPendingLocalChanges) {
+    if (result.revision !== localRevision) {
+      const keepLocal = window.confirm(
+        "Un autre appareil a modifié ce carnet. OK remplace sa version par les changements de cet appareil; Annuler recharge la version synchronisée.",
+      );
+      if (keepLocal) {
+        accountRevision = result.revision;
+        await syncAccountSnapshot(captureAccountData(), result.revision);
+      } else if (result.data) {
+        setAccountSnapshotLocally(result.data, user.id, result.revision);
+        accountRevision = result.revision;
+      }
+    } else {
+      accountRevision = localRevision;
+      await syncAccountSnapshot(captureAccountData(), localRevision);
+    }
+    markAccountCacheVerified();
+    return;
+  }
+  if (result.data && localUserId !== user.id && hasLocalAccountData()) {
+    const replaceCloud = window.confirm(
+      "Ce navigateur contient déjà un carnet local et ton compte contient un carnet synchronisé. OK remplace le carnet du compte par le carnet local; Annuler charge le carnet du compte dans ce navigateur.",
+    );
+    if (replaceCloud) {
+      accountRevision = result.revision;
+      await syncAccountSnapshot(captureAccountData(), result.revision);
+      markAccountCacheVerified();
+      return;
+    }
+  }
+  if (result.data) {
+    setAccountSnapshotLocally(result.data, user.id, result.revision);
+    accountRevision = result.revision;
+    markAccountCacheVerified();
+    return;
+  }
+  accountRevision = null;
+  await syncAccountSnapshot(captureAccountData(), null);
+  markAccountCacheVerified();
+}
+
+async function completeAccountLogin(user) {
+  accountSession = user;
+  updateAccountButton();
+  await loadAccountSnapshot(user);
+  elements.accountStatus.textContent = "Ton carnet est synchronisé.";
+}
+
+async function handleAccountFormSubmit(event) {
+  event.preventDefault();
+  setAccountError("");
+  elements.accountSubmit.disabled = true;
+  const email = elements.accountEmail.value.trim();
+  const password = elements.accountPassword.value;
+  try {
+    if (accountMode === "register" || accountMode === "recover") {
+      if (password !== elements.accountPasswordConfirm.value) throw new Error("Les deux mots de passe ne correspondent pas.");
+      if (new TextEncoder().encode(password).byteLength < 12) throw new Error("Choisis un mot de passe d’au moins 12 caractères.");
+    }
+    if (accountMode === "login") {
+      const result = await accountApi("/api/auth/login", { method: "POST", data: { email, password } });
+      await completeAccountLogin(result.user);
+      closeAccountModal();
+      return;
+    }
+    if (accountMode === "register") {
+      if (accountTurnstileWidgetId === null || !window.turnstile) throw new Error("La vérification anti-robot n’est pas prête.");
+      const turnstileToken = window.turnstile.getResponse(accountTurnstileWidgetId);
+      if (!turnstileToken) throw new Error("Valide le contrôle anti-robot avant de créer ton compte.");
+      const result = await accountApi("/api/auth/register", {
+        method: "POST",
+        data: { email, password, turnstileToken, data: captureAccountData() },
+      });
+      accountSession = result.user;
+      accountRevision = result.revision;
+      localStorage.setItem(ACCOUNT_USER_KEY, accountSession.id);
+      localStorage.setItem(ACCOUNT_REVISION_KEY, accountRevision || "");
+      updateAccountButton();
+      elements.accountForm.hidden = true;
+      elements.accountLogout.hidden = false;
+      elements.accountRecoveryCodeValue.textContent = result.recoveryCode;
+      elements.accountRecoveryCard.hidden = false;
+      elements.accountStatus.textContent = "Compte créé et carnet synchronisé.";
+      removeAccountTurnstile();
+      return;
+    }
+    const result = await accountApi("/api/auth/recover", {
+      method: "POST",
+      data: { email, recoveryCode: elements.accountRecoveryCode.value.trim(), password },
+    });
+    elements.accountStatus.textContent = "Mot de passe réinitialisé. Garde le nouveau code de secours, puis connecte-toi.";
+    updateAccountMode("login");
+    elements.accountRecoveryCodeValue.textContent = result.recoveryCode;
+    elements.accountRecoveryCard.hidden = false;
+  } catch (error) {
+    setAccountError(error instanceof Error ? error.message : "La demande n’a pas abouti. Réessaie.");
+    if (accountMode === "register" && accountTurnstileWidgetId !== null && window.turnstile) {
+      window.turnstile.reset(accountTurnstileWidgetId);
+    }
+  } finally {
+    elements.accountSubmit.disabled = false;
+  }
+}
+
+async function logoutAccount() {
+  elements.accountLogout.disabled = true;
+  try {
+    if (!(await flushAccountSync())) throw new Error("Synchronise ton carnet avant de te déconnecter.");
+    await accountApi("/api/auth/logout", { method: "POST", data: {} });
+    accountSession = null;
+    accountRevision = null;
+    [
+      STORAGE_KEY, CALENDAR_STORAGE_KEY, PROFILE_STORAGE_KEY, RESOURCE_TRACKING_KEY,
+      ACCOUNT_USER_KEY, ACCOUNT_REVISION_KEY, ACCOUNT_PENDING_KEY,
+      LEGACY_STORAGE_KEYS.listings, LEGACY_STORAGE_KEYS.calendar,
+    ].forEach((key) => localStorage.removeItem(key));
+    markAccountCacheVerified();
+    location.reload();
+  } catch (error) {
+    elements.accountStatus.textContent = error instanceof Error ? error.message : "Déconnexion impossible pour le moment.";
+  } finally {
+    elements.accountLogout.disabled = false;
+  }
+}
+
+async function initializeAccountSession() {
+  try {
+    const { user } = await accountApi("/api/auth/session");
+    const storedAccountId = localStorage.getItem(ACCOUNT_USER_KEY);
+    if (storedAccountId && user.id !== storedAccountId) {
+      accountSession = null;
+      updateAccountButton();
+      markAccountCacheLocked("Tu avais ouvert un autre compte sur cet appareil. Connecte-toi pour recharger ton carnet.");
+      return;
+    }
+    accountSession = user;
+    updateAccountButton();
+    if (localStorage.getItem(ACCOUNT_PENDING_KEY) === "1") {
+      accountRevision = localStorage.getItem(ACCOUNT_REVISION_KEY) || null;
+      await loadAccountSnapshot(user);
+      return;
+    }
+    await loadAccountSnapshot(user);
+    elements.accountStatus.textContent = "Ton carnet est synchronisé.";
+  } catch {
+    accountSession = null;
+    accountRevision = null;
+    updateAccountButton();
+    if (localStorage.getItem(ACCOUNT_USER_KEY)) {
+      markAccountCacheLocked("La session a expiré ou le service est indisponible. Connecte-toi pour vérifier tes données synchronisées.");
+    }
   }
 }
 
@@ -651,6 +1110,7 @@ function toggleResourceTracking(id, checked) {
   try {
     localStorage.setItem(RESOURCE_TRACKING_KEY, JSON.stringify(trackedResources));
     updateResourceTrackingStatus();
+    scheduleAccountSync();
   } catch {
     trackedResources = previous;
     const checkbox = elements.resourceGrid.querySelector(`[data-resource-track="${CSS.escape(id)}"]`);
@@ -743,7 +1203,6 @@ function updateHeaderAvatar() {
   renderAvatar(elements.profileButton, profile.avatar);
   const label = profile.firstName ? `Mon espace personnel, profil de ${profile.firstName}` : "Ouvrir mon espace personnel";
   elements.profileButton.setAttribute("aria-label", label);
-  elements.profileButton.title = label;
 }
 
 function renderProfileAvatarChoices() {
@@ -761,7 +1220,7 @@ function renderProfileTemplates(templates = profile.templates) {
         <label class="field-label">Nom du modèle
           <input type="text" data-profile-template-name value="${safeText(template.name)}" maxlength="60" required />
         </label>
-        <button type="button" class="profile-template-delete" data-profile-template-delete="${safeText(template.id)}" aria-label="Supprimer le modèle ${safeText(template.name)}" title="Supprimer ce modèle">×</button>
+        <button type="button" class="profile-template-delete" data-profile-template-delete="${safeText(template.id)}" aria-label="Supprimer le modèle ${safeText(template.name)}">×</button>
       </div>
       <label class="field-label">Ton message
         <textarea data-profile-template-body rows="5" maxlength="3000" required>${safeText(template.body)}</textarea>
@@ -840,7 +1299,9 @@ function updateProfileFromForm(event) {
   }
   updateHeaderAvatar();
   renderAll();
-  elements.profileStatus.textContent = "Ton espace est enregistré sur cet appareil.";
+  elements.profileStatus.textContent = accountSession
+    ? "Ton espace est enregistré et en file de synchronisation."
+    : "Ton espace est enregistré sur cet appareil. Connecte-toi pour le retrouver ailleurs.";
 }
 
 async function prepareProfileAvatar(file) {
@@ -1128,6 +1589,7 @@ function saveCalendar() {
     localStorage.setItem(CALENDAR_STORAGE_KEY, JSON.stringify(calendar));
     elements.calendarError.textContent = "";
     elements.calendarError.classList.remove("visible");
+    scheduleAccountSync();
   } catch {
     elements.calendarError.textContent = "La sauvegarde n’a pas fonctionné. Vérifie l’espace disponible dans ton navigateur.";
     elements.calendarError.classList.add("visible");
@@ -1142,6 +1604,7 @@ function isValidListing(item) {
 function saveListings() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(listings));
+    scheduleAccountSync();
     return true;
   } catch {
     showFormError("Impossible d’enregistrer les changements dans ce navigateur. Vérifie l’espace de stockage disponible.");
@@ -1418,7 +1881,6 @@ function updateSortButton() {
   const button = elements.sortMenuButton;
   const label = sortNewestFirst ? "Plus récentes d’abord" : "Plus anciennes d’abord";
   button.setAttribute("aria-label", `Tri par date : ${label}. Cliquer pour inverser`);
-  button.title = `Tri par date : ${label}`;
   button.setAttribute("aria-pressed", String(sortNewestFirst));
   elements.sortMenu.querySelectorAll("[data-sort-order]").forEach((option) => {
     option.classList.toggle("selected", option.dataset.sortOrder === (sortNewestFirst ? "newest" : "oldest"));
@@ -1438,7 +1900,6 @@ function closeFilterMenu() {
   elements.filterRow.hidden = true;
   elements.filterMenuButton.setAttribute("aria-expanded", "false");
   elements.filterMenuButton.setAttribute("aria-label", "Afficher les filtres");
-  elements.filterMenuButton.title = "Afficher les filtres";
 }
 
 function closeSortMenu() {
@@ -1523,7 +1984,7 @@ function renderDetail() {
       <div class="detail-rent">${safeText(formatPrice(listing.rent, listing.currency))}<small>${Number(listing.rent) > 0 ? " / mois" : ""}</small></div>
       <div class="detail-controls">
         <select data-status-id="${safeText(listing.id)}" aria-label="Modifier le statut">${statusOptions}</select>
-        <button type="button" class="detail-edit" data-edit-id="${safeText(listing.id)}" aria-label="Modifier ${safeText(listing.title)}" title="Modifier">
+        <button type="button" class="detail-edit" data-edit-id="${safeText(listing.id)}" aria-label="Modifier ${safeText(listing.title)}">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.3-.9L19 8.4 15.6 5 4.9 15.7 4 20Z" /></svg>
         </button>
         <button type="button" class="detail-heart ${listing.favorite ? "active" : ""}" data-favorite-id="${safeText(listing.id)}" aria-label="${listing.favorite ? "Retirer des favoris" : "Ajouter aux favoris"}">${listing.favorite ? "♥" : "♡"}</button>
@@ -1636,7 +2097,7 @@ function renderEventTimeline() {
           </div>
           <div class="calendar-timeline-actions">
             <button type="button" class="event-check" data-event-toggle="${safeText(event.id)}" aria-label="${event.done ? "Réactiver" : "Marquer comme fait"} : ${safeText(event.title)}" aria-pressed="${event.done}">${event.done ? "✓" : ""}</button>
-            <a class="event-google-link" href="${safeText(googleUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Ajouter ${safeText(event.title)} à Google Agenda" title="Ajouter à Google Agenda">
+            <a class="event-google-link" href="${safeText(googleUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Ajouter ${safeText(event.title)} à Google Agenda">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v3m10-3v3M4 9h16M6 5h12a2 2 0 0 1 2 2v13H4V7a2 2 0 0 1 2-2Z" /></svg>
             </a>
             <button type="button" class="event-remove" data-event-delete="${safeText(event.id)}" aria-label="Supprimer ${safeText(event.title)}">×</button>
@@ -1768,7 +2229,6 @@ function applyColorTheme(theme) {
   document.body.dataset.theme = isDark ? "dark" : "light";
   elements.themeToggle.setAttribute("aria-pressed", String(isDark));
   elements.themeToggle.setAttribute("aria-label", `Activer le thème ${isDark ? "clair" : "sombre"}`);
-  elements.themeToggle.title = `Activer le thème ${isDark ? "clair" : "sombre"}`;
   document.querySelector('meta[name="theme-color"]').content = isDark ? "#171126" : "#f3efff";
 }
 
@@ -2137,7 +2597,7 @@ function updateGlobeRotationButton() {
   button.disabled = !globe;
   button.setAttribute("aria-pressed", String(globeRotationPaused));
   button.setAttribute("aria-label", globeRotationPaused ? "Relancer la rotation du globe" : "Mettre le globe en pause");
-  button.title = globeRotationPaused ? "Relancer la rotation du globe" : "Mettre le globe en pause";
+  button.setAttribute("aria-label", globeRotationPaused ? "Relancer la rotation du globe" : "Mettre le globe en pause");
   button.innerHTML = globeRotationPaused
     ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z" /></svg>'
     : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14" /></svg>';
@@ -2303,84 +2763,6 @@ function settleConfirmation(confirmed) {
   resolve(confirmed);
   if (confirmTrigger?.isConnected) confirmTrigger.focus();
   confirmTrigger = null;
-}
-
-const TOOLTIP_CONTROL_SELECTOR = 'button, a[href], summary, [role="button"], input[type="button"], input[type="submit"], input[type="reset"]';
-
-function prepareSiteTooltip(control) {
-  if (!(control instanceof HTMLElement) || control.matches(".flat-map-marker, .map-tooltip-card")) return;
-  if (control.title) {
-    control.dataset.siteTooltip = control.title;
-    control.removeAttribute("title");
-  }
-}
-
-function siteTooltipLabel(control) {
-  prepareSiteTooltip(control);
-  return (control.getAttribute("aria-label") || control.dataset.siteTooltip || control.innerText || control.textContent || "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function hideSiteTooltip() {
-  window.clearTimeout(siteTooltipTimer);
-  siteTooltipTarget = null;
-  elements.siteTooltip.classList.remove("visible");
-  elements.siteTooltip.setAttribute("aria-hidden", "true");
-}
-
-function showSiteTooltip(control, immediate = false) {
-  const label = siteTooltipLabel(control);
-  if (!label) return;
-  window.clearTimeout(siteTooltipTimer);
-  siteTooltipTarget = control;
-  siteTooltipTimer = window.setTimeout(() => {
-    if (!control.isConnected) return hideSiteTooltip();
-    elements.siteTooltip.textContent = siteTooltipLabel(control);
-    elements.siteTooltip.setAttribute("aria-hidden", "false");
-    elements.siteTooltip.classList.add("visible");
-    const bounds = control.getBoundingClientRect();
-    const tooltipBounds = elements.siteTooltip.getBoundingClientRect();
-    const left = Math.max(8, Math.min(window.innerWidth - tooltipBounds.width - 8, bounds.left + bounds.width / 2 - tooltipBounds.width / 2));
-    const top = bounds.top - tooltipBounds.height - 8 >= 8 ? bounds.top - tooltipBounds.height - 8 : bounds.bottom + 8;
-    elements.siteTooltip.style.left = `${left}px`;
-    elements.siteTooltip.style.top = `${Math.min(window.innerHeight - tooltipBounds.height - 8, top)}px`;
-  }, immediate ? 0 : 420);
-}
-
-function initializeSiteTooltips() {
-  document.querySelectorAll(TOOLTIP_CONTROL_SELECTOR).forEach(prepareSiteTooltip);
-  const observer = new MutationObserver((records) => {
-    records.forEach((record) => {
-      if (record.type === "attributes") prepareSiteTooltip(record.target);
-      record.addedNodes.forEach((node) => {
-        if (!(node instanceof HTMLElement)) return;
-        if (node.matches(TOOLTIP_CONTROL_SELECTOR)) prepareSiteTooltip(node);
-        node.querySelectorAll(TOOLTIP_CONTROL_SELECTOR).forEach(prepareSiteTooltip);
-      });
-    });
-  });
-  observer.observe(document.body, { attributes: true, attributeFilter: ["title"], childList: true, subtree: true });
-
-  document.addEventListener("pointerover", (event) => {
-    const control = event.target.closest?.(TOOLTIP_CONTROL_SELECTOR);
-    if (!control || control.matches(".flat-map-marker, .map-tooltip-card") || control.contains(event.relatedTarget)) return;
-    showSiteTooltip(control);
-  });
-  document.addEventListener("pointerout", (event) => {
-    const control = event.target.closest?.(TOOLTIP_CONTROL_SELECTOR);
-    if (control && !control.contains(event.relatedTarget) && control === siteTooltipTarget) hideSiteTooltip();
-  });
-  document.addEventListener("focusin", (event) => {
-    const control = event.target.closest?.(TOOLTIP_CONTROL_SELECTOR);
-    if (control && !control.matches(".flat-map-marker, .map-tooltip-card")) showSiteTooltip(control, true);
-  });
-  document.addEventListener("focusout", (event) => {
-    const control = event.target.closest?.(TOOLTIP_CONTROL_SELECTOR);
-    if (control === siteTooltipTarget) hideSiteTooltip();
-  });
-  window.addEventListener("scroll", hideSiteTooltip, { passive: true });
-  window.addEventListener("resize", hideSiteTooltip);
 }
 
 function romanNumber(value) {
@@ -3458,7 +3840,7 @@ elements.filterMenuButton.addEventListener("click", () => {
     elements.filterRow.hidden = false;
     elements.filterMenuButton.setAttribute("aria-expanded", "true");
     elements.filterMenuButton.setAttribute("aria-label", "Masquer les filtres");
-    elements.filterMenuButton.title = "Masquer les filtres";
+    elements.filterMenuButton.setAttribute("aria-label", "Masquer les filtres");
   } else closeFilterMenu();
 });
 elements.sortMenuButton.addEventListener("click", () => {
@@ -3506,6 +3888,7 @@ elements.themeToggle.addEventListener("click", () => {
   elements.themeStatus.textContent = "";
   try {
     localStorage.setItem(COLOR_THEME_KEY, theme);
+    scheduleAccountSync();
   } catch {
     elements.themeStatus.textContent = "Le thème a changé, mais ce navigateur ne peut pas mémoriser ton choix.";
   }
@@ -3609,6 +3992,27 @@ elements.taskForm.addEventListener("submit", (event) => {
   input.focus();
 });
 elements.profileButton.addEventListener("click", openProfileModal);
+elements.accountButton.addEventListener("click", openAccountModal);
+elements.accountCacheLogin.addEventListener("click", openAccountModal);
+elements.accountModal.addEventListener("click", (event) => {
+  if (event.target === elements.accountModal) closeAccountModal();
+});
+elements.accountModal.querySelectorAll("[data-close-account]").forEach((button) => {
+  button.addEventListener("click", closeAccountModal);
+});
+elements.accountModal.querySelectorAll("[data-account-mode]").forEach((button) => {
+  button.addEventListener("click", () => updateAccountMode(button.dataset.accountMode));
+});
+elements.accountForm.addEventListener("submit", handleAccountFormSubmit);
+elements.accountLogout.addEventListener("click", logoutAccount);
+elements.accountCopyRecovery.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(elements.accountRecoveryCodeValue.textContent);
+    elements.accountStatus.textContent = "Code copié. Garde-le séparément de ton mot de passe.";
+  } catch {
+    elements.accountStatus.textContent = "La copie automatique est refusée par le navigateur. Sélectionne le code et copie-le manuellement.";
+  }
+});
 elements.resourceFilters.addEventListener("click", (event) => {
   const button = event.target.closest("[data-resource-filter]");
   if (button) renderHousingResources(button.dataset.resourceFilter);
@@ -3677,6 +4081,7 @@ elements.downloadProfileId.addEventListener("click", downloadPrivateIdentityDocu
 elements.deleteProfileId.addEventListener("click", deletePrivateIdentityDocument);
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") closeProfileModal();
+  if (event.key === "Escape") closeAccountModal();
 });
 document.querySelectorAll("[data-font-theme]").forEach((button) => button.addEventListener("click", () => {
   const theme = button.dataset.fontTheme;
@@ -3687,6 +4092,7 @@ document.querySelectorAll("[data-font-theme]").forEach((button) => button.addEve
   if (fontMenu) fontMenu.open = false;
   try {
     localStorage.setItem(FONT_THEME_KEY, theme);
+    scheduleAccountSync();
   } catch {
     elements.calendarError.textContent = "Le choix de ton ambiance ne peut pas être sauvegardé dans ce navigateur.";
     elements.calendarError.classList.add("visible");
@@ -3698,6 +4104,7 @@ window.addEventListener("resize", () => {
 });
 
 updateHeaderAvatar();
+updateAccountButton();
 renderHousingResources();
 renderTravelCountryTips();
 document.querySelectorAll("[data-destination-image]").forEach((image) => {
@@ -3709,7 +4116,7 @@ document.querySelectorAll("[data-destination-image]").forEach((image) => {
 renderAll();
 renderCalendar();
 loadColorTheme();
-initializeSiteTooltips();
+void initializeAccountSession();
 function updateActiveNavigation() {
   const activeHash = location.hash && location.hash !== "#" ? location.hash : "#dashboard";
   document.querySelectorAll(".top-nav .nav-link").forEach((link) => {

@@ -1,10 +1,39 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "nidailleurs",
+  "main": "./src/worker.js",
   "compatibility_date": "2026-11-08",
+  "vars": {
+    "TURNSTILE_SITEKEY": "0x4AAAAAAGB8wOh2ajVeo7j7",
+    "TURNSTILE_HOSTNAMES": "nidailleurs.digitalblueskye.com"
+  },
   "assets": {
     "directory": "./public",
-    "not_found_handling": "404-page"
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "nidailleurs-accounts",
+      "database_id": "f4baf47f-2a26-4677-9b55-926797b93c31",
+      "migrations_dir": "./migrations"
+    }
+  ],
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+      "persist": true,
+      "head_sampling_rate": 0.1
+    },
+    "traces": {
+      "enabled": true,
+      "persist": true,
+      "head_sampling_rate": 0.1
+    }
   },
   "routes": [
     {

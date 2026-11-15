@@ -4,13 +4,20 @@ Nid’Ailleurs est un tableau de bord privé, en français, pour organiser une r
 
 ## Lancer le site en local
 
-Depuis la racine du dépôt, démarre un serveur HTTP :
+Pour un aperçu statique simple, depuis la racine du dépôt, démarre un serveur HTTP :
 
 ```sh
 python3 -m http.server 4173 --directory public
 ```
 
 Puis ouvre `http://127.0.0.1:4173/#`.
+
+Pour tester aussi les routes de compte et la base D1 locale, applique la migration locale puis lance le Worker sur le port de l’aperçu :
+
+```sh
+npm run db:migrate:local
+npm run dev -- --port 4173
+```
 
 ## Fonctionnalités actuelles
 
@@ -28,8 +35,12 @@ Puis ouvre `http://127.0.0.1:4173/#`.
 - Thème nuit violet ou clair, avec préférence mémorisée dans le navigateur.
 - Espace personnel avec avatar, coordonnées facultatives et modèles de messages préremplis à copier puis relire pour chaque annonce.
 - Pièce d’identité conservée séparément dans IndexedDB, chiffrée localement avec un mot de passe non enregistré ; elle n’est ni exportée ni envoyée automatiquement.
-- Liste de préparation du déménagement personnalisable et six ambiances typographiques, réglables depuis le menu du header.
-- Les données du calendrier, des logements, du profil, le suivi des ressources et le thème sont enregistrés dans le stockage local de ce navigateur. Ils ne sont pas synchronisés entre appareils et peuvent être perdus si le stockage est effacé ; pense à exporter une copie de tes logements. Le document d’identité chiffré n’est pas inclus dans cet export.
+- Création de compte facultative, connexion et récupération du mot de passe avec un code de secours affiché une seule fois.
+- Synchronisation du carnet de logements, du calendrier, du profil, des ressources suivies et des préférences dans la base Cloudflare D1 du compte. La pièce d’identité chiffrée reste sur l’appareil et n’est jamais incluse dans cette synchronisation.
+- Liste de préparation du déménagement personnalisable et six ambiances typographiques, réglables depuis le menu de navigation.
+- Sans compte, les données restent dans le stockage local de ce navigateur et ne sont pas synchronisées. Avec un compte, le carnet synchronisé est conservé dans D1 et peut être retrouvé après connexion sur un autre appareil. Dans les deux cas, pense à exporter une copie de tes logements ; le document d’identité chiffré n’est pas inclus.
+
+La création de comptes n’est activée que lorsque la base D1 et la vérification Cloudflare Turnstile sont configurées. L’adresse e-mail sert d’identifiant, mais n’est pas vérifiée par e-mail ; la récupération passe par le code de secours.
 
 La date initiale du calendrier, le 1er avril 2027, est un repère personnel inspiré de la fin usuelle de la trêve hivernale en France. Elle peut être modifiée et ne constitue pas une échéance applicable aux autres pays. Le calendrier ne déclenche pas de notifications.
 
@@ -37,10 +48,11 @@ Le globe et les frontières sont chargés depuis des CDN publics. Les photos d�
 
 ## Déploiement Cloudflare
 
-Le site est servi par **Cloudflare Workers Static Assets**. Une fois Wrangler installé et authentifié sur le compte Cloudflare qui gère le domaine, exécute :
+Le site est servi par **Cloudflare Workers Static Assets**. Une fois Wrangler installé et authentifié sur le compte Cloudflare qui gère le domaine, applique d’abord le schéma D1 distant, configure les valeurs Turnstile du Worker (`TURNSTILE_SITEKEY`, `TURNSTILE_SECRET` et `TURNSTILE_HOSTNAMES`, ce dernier limité au domaine de production), puis exécute :
 
 ```sh
+npm run db:migrate:remote
 npm run deploy
 ```
 
-La configuration Wrangler associe le Worker au sous-domaine `nidailleurs.digitalblueskye.com`. Lors du déploiement, Cloudflare crée l’enregistrement DNS et le certificat TLS nécessaires. Aucune base de données ni commande de compilation n’est requise : le contenu du dossier `public/` est publié tel quel.
+`TURNSTILE_SECRET` doit être ajouté comme secret Worker avec Wrangler, jamais dans le dépôt. La configuration Wrangler associe déjà le Worker au domaine `nidailleurs.digitalblueskye.com` et relie la base D1 `nidailleurs-accounts`. Le schéma distant n’est pas appliqué automatiquement par le déploiement. Le contenu du dossier `public/` est publié tel quel, sans commande de compilation.
