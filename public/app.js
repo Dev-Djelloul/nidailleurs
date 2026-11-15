@@ -226,6 +226,135 @@ const REGIONS = {
   europe: ["al", "ad", "at", "by", "be", "ba", "bg", "hr", "cy", "cz", "dk", "ee", "fi", "fr", "de", "gr", "hu", "is", "ie", "it", "xk", "lv", "li", "lt", "lu", "mt", "md", "mc", "me", "nl", "mk", "no", "pl", "pt", "ro", "ru", "sm", "rs", "sk", "si", "es", "se", "ch", "ua", "gb", "va"],
   asia: ["bn", "kh", "id", "la", "my", "mm", "ph", "sg", "th", "tl", "vn"],
 };
+const TRAVEL_COUNTRY_ADVICE_URL = "https://www.diplomatie.gouv.fr/fr/conseils-aux-voyageurs";
+const TRAVEL_COUNTRY_REGIONS = [
+  {
+    id: "europe-continentale",
+    name: "Europe continentale et frontières du continent",
+    icon: "🌍",
+    description: "Pays du continent et États transcontinentaux proches; les pays insulaires sont listés à part.",
+    countries: [
+      { name: "Albanie", flag: "🇦🇱", tip: "Compare Tirana et la côte avant de choisir ta base; les transferts et la saison changent le rythme du séjour." },
+      { name: "Andorre", flag: "🇦🇩", tip: "En montagne, vérifie l’accès aux bus, aux commerces et aux routes selon la saison." },
+      { name: "Arménie", flag: "🇦🇲", tip: "Si tu quittes Erevan, planifie les transferts régionaux avant de réserver chaque étape." },
+      { name: "Autriche", flag: "🇦🇹", tip: "Choisis ton secteur puis vérifie les trains, les bus et le dernier trajet vers l’hébergement, surtout en montagne." },
+      { name: "Azerbaïdjan", flag: "🇦🇿", tip: "Vérifie d’abord les formalités et les avis officiels du moment; garde une réservation modifiable." },
+      { name: "Bélarus", flag: "🇧🇾", tip: "Commence par les consignes officielles et les formalités actualisées; ne réserve pas sans confirmation de la situation." },
+      { name: "Belgique", flag: "🇧🇪", tip: "Compare Bruxelles, Gand, Anvers ou Liège par quartier et par gare; vérifie le trajet après l’arrivée." },
+      { name: "Bosnie-Herzégovine", flag: "🇧🇦", tip: "Prévois les durées réelles entre Sarajevo, Mostar et les autres étapes; confirme les horaires locaux." },
+      { name: "Bulgarie", flag: "🇧🇬", tip: "Compare Sofia, les villes historiques et le littoral; vérifie les liaisons exactes selon tes dates." },
+      { name: "Croatie", flag: "🇭🇷", tip: "Sur l’Adriatique, compare les dates de forte affluence et les transferts avant de fixer ton budget logement." },
+      { name: "Danemark", flag: "🇩🇰", tip: "Compare l’adresse avec les transports urbains et régionaux; fais confirmer le prix complet par écrit." },
+      { name: "Espagne", flag: "🇪🇸", tip: "Choisis une région plutôt que d’enchaîner les grandes distances; compare le trajet quotidien dans la ville." },
+      { name: "Estonie", flag: "🇪🇪", tip: "Pour Tallinn, Tartu ou le littoral, vérifie les transports le soir et le week-end, pas seulement la distance." },
+      { name: "Finlande", flag: "🇫🇮", tip: "Décide d’une base adaptée à la saison et calcule les longues distances avant de réserver plusieurs étapes." },
+      { name: "France", flag: "🇫🇷", tip: "Distingue bail d’habitation et location de vacances; clarifie charges, dépôt, durée et conditions d’annulation." },
+      { name: "Géorgie", flag: "🇬🇪", tip: "Avant une boucle hors Tbilissi, vérifie les conseils par zone et le temps de transfert entre les étapes." },
+      { name: "Allemagne", flag: "🇩🇪", tip: "Demande le détail des charges comprises et compare le trajet quotidien depuis le quartier." },
+      { name: "Grèce", flag: "🇬🇷", tip: "Pour une île, cale les nuits sur les ferries et vérifie le transfert du port au logement avant paiement." },
+      { name: "Hongrie", flag: "🇭🇺", tip: "À Budapest, compare les quartiers avec les lignes de tram et de métro, ainsi que les trajets du soir." },
+      { name: "Italie", flag: "🇮🇹", tip: "Choisis une région, puis vérifie les gares et correspondances; les trajets entre régions peuvent changer tout le séjour." },
+      { name: "Kazakhstan", flag: "🇰🇿", tip: "Le pays est très étendu : choisis une région comme base et organise les déplacements interurbains avant les nuitées." },
+      { name: "Kosovo", flag: "🇽🇰", tip: "Pour un itinéraire transfrontalier, consulte les conseils officiels et confirme les trajets avant d’assembler les nuitées." },
+      { name: "Lettonie", flag: "🇱🇻", tip: "À Riga ou sur la côte, vérifie la desserte locale et les horaires hors saison." },
+      { name: "Liechtenstein", flag: "🇱🇮", tip: "Regarde les liaisons de bus et de train depuis les villes voisines pour mesurer le vrai temps de trajet." },
+      { name: "Lituanie", flag: "🇱🇹", tip: "Choisis entre Vilnius, Kaunas ou la côte; confirme les horaires interurbains et le dernier trajet." },
+      { name: "Luxembourg", flag: "🇱🇺", tip: "Si tu loges hors centre, calcule le trajet porte-à-porte et les connexions aux heures de départ et de retour." },
+      { name: "Macédoine du Nord", flag: "🇲🇰", tip: "Si tu relies Skopje au lac d’Ohrid, vérifie la durée et les horaires du transfert avant de réserver." },
+      { name: "Moldavie", flag: "🇲🇩", tip: "Vérifie les informations officielles et les liaisons actuelles avant de confirmer un séjour éloigné de Chișinău." },
+      { name: "Monaco", flag: "🇲🇨", tip: "Compare le logement sur place et dans les communes voisines; additionne transport et budget total avant de choisir." },
+      { name: "Monténégro", flag: "🇲🇪", tip: "Côte et montagnes ne se parcourent pas au même rythme; vérifie les accès et horaires entre chaque étape." },
+      { name: "Norvège", flag: "🇳🇴", tip: "Planifie une région plutôt que le pays entier; vérifie distances, saison et transport pour les hébergements hors ville." },
+      { name: "Pays-Bas", flag: "🇳🇱", tip: "Compare les quartiers par gare, tram ou vélo et vérifie la disponibilité pour les dates choisies." },
+      { name: "Pologne", flag: "🇵🇱", tip: "Choisis une ville-base et cale les étapes sur les trains; vérifie les horaires avant de réserver en périphérie." },
+      { name: "Portugal", flag: "🇵🇹", tip: "À Lisbonne et Porto, regarde les pentes et les transports; sur la côte, vérifie la desserte hors saison." },
+      { name: "Roumanie", flag: "🇷🇴", tip: "Si tu quittes les grandes villes, organise à l’avance le trajet jusqu’au logement et le retour." },
+      { name: "Russie", flag: "🇷🇺", tip: "Consulte impérativement les avis officiels et conditions d’entrée avant tout projet; évite les réservations non remboursables sans confirmation." },
+      { name: "Saint-Marin", flag: "🇸🇲", tip: "Repère ta ville d’arrivée et le transport jusqu’à l’hébergement; une base dans les environs peut simplifier le trajet." },
+      { name: "Serbie", flag: "🇷🇸", tip: "Compare les quartiers de Belgrade avec les transports et horaires; planifie les étapes hors capitale séparément." },
+      { name: "Slovaquie", flag: "🇸🇰", tip: "Pour combiner Bratislava et les Tatras, vérifie les horaires et les connexions saisonnières." },
+      { name: "Slovénie", flag: "🇸🇮", tip: "Choisis entre Ljubljana, la côte et les Alpes; vérifie comment rejoindre chaque logement sans voiture." },
+      { name: "Suède", flag: "🇸🇪", tip: "La saison change la durée du jour et le rythme des trajets; vérifie les horaires avant de loger hors des grandes villes." },
+      { name: "Suisse", flag: "🇨🇭", tip: "Compare le budget de transport et la proximité d’une gare avant de choisir ton quartier." },
+      { name: "Tchéquie", flag: "🇨🇿", tip: "À Prague, regarde les arrêts de tram et de métro et le trajet de retour le soir, pas seulement le centre historique." },
+      { name: "Turquie", flag: "🇹🇷", tip: "Choisis une région de séjour et vérifie le trajet intérieur, les formalités et les conseils officiels par destination." },
+      { name: "Ukraine", flag: "🇺🇦", tip: "La situation peut évoluer : consulte les conseils officiels avant tout projet et n’organise aucun déplacement sans recommandations à jour." },
+      { name: "Vatican", flag: "🇻🇦", tip: "Prends Rome comme base, puis regarde les distances à pied, les horaires d’accès et les transports autour des visites." },
+    ],
+  },
+  {
+    id: "europe-insulaire",
+    name: "Europe insulaire",
+    icon: "🏝️",
+    description: "Pour compléter la carte européenne, pays insulaires inclus.",
+    countries: [
+      { name: "Chypre", flag: "🇨🇾", tip: "Vérifie le transfert entre aéroport, ville et logement; choisis une base proche des services si tu ne loues pas de voiture." },
+      { name: "Irlande", flag: "🇮🇪", tip: "Compare Dublin avec d’autres bases; calcule le trajet quotidien et confirme les conditions du séjour par écrit." },
+      { name: "Islande", flag: "🇮🇸", tip: "Les trajets entre régions sont longs; vérifie météo, route et conditions d’annulation avant de prévoir un circuit." },
+      { name: "Malte", flag: "🇲🇹", tip: "Regarde l’arrêt de bus et sa fréquence près de l’adresse; les temps de trajet comptent plus que la distance sur la carte." },
+      { name: "Royaume-Uni", flag: "🇬🇧", tip: "Vérifie les formalités d’entrée et les conditions du logement; compare les transports selon les horaires prévus." },
+    ],
+  },
+  {
+    id: "asie-sud-est",
+    name: "Asie du Sud-Est",
+    icon: "🌏",
+    description: "Archipels, grandes villes et étapes régionales : pense aux transferts.",
+    countries: [
+      { name: "Brunei", flag: "🇧🇳", tip: "Choisis d’abord ta zone de séjour, puis confirme l’accès quotidien aux transports, commerces et lieux à visiter." },
+      { name: "Cambodge", flag: "🇰🇭", tip: "Prévois les transferts entre villes avant de multiplier les réservations; confirme l’adresse d’arrivée avec ton hôte." },
+      { name: "Indonésie", flag: "🇮🇩", tip: "Cale vols et ferries avant les nuitées, avec une marge entre les correspondances d’île en île." },
+      { name: "Laos", flag: "🇱🇦", tip: "Vérifie la connexion entre gare, ville et logement; ajoute du temps aux trajets hors des grands axes." },
+      { name: "Malaisie", flag: "🇲🇾", tip: "Distingue péninsule et Bornéo dans ton parcours; planifie les vols intérieurs et les transferts séparément." },
+      { name: "Myanmar", flag: "🇲🇲", tip: "Avant tout projet, consulte les consignes officielles les plus récentes et évite les paiements non remboursables." },
+      { name: "Philippines", flag: "🇵🇭", tip: "Pour les îles, vérifie ferries, vols, météo et transfert final avant de bloquer tes nuitées." },
+      { name: "Singapour", flag: "🇸🇬", tip: "Compare l’accès au métro, les frais et les règles de réservation; confirme l’adresse et l’heure d’arrivée." },
+      { name: "Thaïlande", flag: "🇹🇭", tip: "Choisis une base (ville, côte ou île), puis vérifie les correspondances et la saison avant d’ajouter des étapes." },
+      { name: "Timor-Leste", flag: "🇹🇱", tip: "Confirme à l’avance le trajet final et les services proches du logement; vérifie les consignes officielles." },
+      { name: "Vietnam", flag: "🇻🇳", tip: "Le pays est long : choisis un axe Nord, Centre ou Sud et garde du temps pour trains, bus et transferts." },
+    ],
+  },
+  {
+    id: "asie-est",
+    name: "Asie de l’Est · Chine, Japon et Mongolie",
+    icon: "🏮",
+    description: "Prépare les liaisons, les usages locaux et les outils utiles avant le départ.",
+    countries: [
+      {
+        name: "Chine",
+        flag: "🇨🇳",
+        tip: "Avant le départ, vérifie les moyens de paiement et de connexion utiles et enregistre l’adresse du logement en caractères chinois.",
+        extraSource: { url: "https://www.travelchina.org.cn/en/channel/travel-guide", label: "Guide officiel Travel China" },
+      },
+      {
+        name: "Japon",
+        flag: "🇯🇵",
+        tip: "Pour une maison d’hôtes ou un minpaku, lis les consignes de voisinage, de bruit et de tri des déchets avant de réserver.",
+        extraSource: { url: "https://www.japan.travel/en/guide/homestay-farmstay/", label: "Séjours chez l’habitant · JNTO" },
+      },
+      {
+        name: "Mongolie",
+        flag: "🇲🇳",
+        tip: "Choisis ta région avant le logement : demande qui organise les transferts et vérifie les distances et la saison.",
+        extraSource: { url: "https://www.gomongolia.gov.mn/know-before-you-go/", label: "Préparer son voyage · Go Mongolia" },
+      },
+    ],
+  },
+  {
+    id: "asie-sud",
+    name: "Asie du Sud · Inde",
+    icon: "🪷",
+    description: "Les grandes villes et régions demandent de planifier le trajet de bout en bout.",
+    countries: [
+      {
+        name: "Inde",
+        flag: "🇮🇳",
+        tip: "Prépare le trajet porte-à-porte, surtout à l’arrivée; confirme l’adresse exacte, le transfert et les services proches.",
+        extraSource: { url: "https://tourism.gov.in/", label: "Ministère du Tourisme indien" },
+      },
+    ],
+  },
+];
 
 const elements = {
   list: document.querySelector("#listing-list"),
@@ -307,6 +436,9 @@ const elements = {
   resourceGrid: document.querySelector("#resource-grid"),
   resourceFilters: document.querySelector("#resource-filters"),
   resourceTrackingStatus: document.querySelector("#resource-tracking-status"),
+  travelCountrySearch: document.querySelector("#travel-country-search"),
+  travelCountryCount: document.querySelector("#travel-country-count"),
+  travelCountryRegions: document.querySelector("#travel-country-regions"),
   profileButton: document.querySelector("#profile-button"),
   profileModal: document.querySelector("#profile-modal"),
   profileForm: document.querySelector("#profile-form"),
@@ -525,6 +657,74 @@ function toggleResourceTracking(id, checked) {
     if (checkbox) checkbox.checked = !checked;
     elements.resourceTrackingStatus.textContent = "Cette case n’a pas pu être gardée dans le navigateur. Tu peux toujours utiliser le lien du site.";
   }
+}
+
+function normalizeTravelCountryText(value) {
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
+function renderTravelCountryTips(search = "") {
+  const query = normalizeTravelCountryText(search.trim());
+  const totalCountries = TRAVEL_COUNTRY_REGIONS.reduce((sum, region) => sum + region.countries.length, 0);
+  const queryMatchesCountry = query && TRAVEL_COUNTRY_REGIONS.some((region) => region.countries.some((country) => (
+    normalizeTravelCountryText(`${country.name} ${country.tip}`).includes(query)
+  )));
+  let visibleCountries = 0;
+  const markup = TRAVEL_COUNTRY_REGIONS.map((region) => {
+    const regionMatches = query && !queryMatchesCountry
+      && normalizeTravelCountryText(`${region.name} ${region.description}`).includes(query);
+    const countries = region.countries.filter((country) => (
+      !query
+      || regionMatches
+      || normalizeTravelCountryText(`${country.name} ${country.tip}`).includes(query)
+    ));
+    if (!countries.length) return "";
+    visibleCountries += countries.length;
+    return `
+      <details class="travel-country-region"${query ? " open" : ""}>
+        <summary class="travel-country-region-summary">
+          <span class="travel-country-region-icon" aria-hidden="true">${safeText(region.icon)}</span>
+          <span class="travel-country-region-copy">
+            <strong>${safeText(region.name)}</strong>
+            <small>${countries.length} pays</small>
+          </span>
+          <span class="travel-country-region-toggle" aria-hidden="true">⌄</span>
+        </summary>
+        <div class="travel-country-grid">
+          ${countries.map((country) => {
+            const teaser = country.tip.length > 78 ? `${country.tip.slice(0, 77).trim()}…` : country.tip;
+            const extraSource = country.extraSource
+              ? `<a href="${safeText(country.extraSource.url)}" target="_blank" rel="noopener noreferrer">${safeText(country.extraSource.label)} ↗</a>`
+              : "";
+            return `
+              <details class="travel-country-card">
+                <summary class="travel-country-card-summary">
+                  <span class="travel-country-flag" aria-hidden="true">${safeText(country.flag)}</span>
+                  <span class="travel-country-card-copy">
+                    <strong>${safeText(country.name)}</strong>
+                    <small>${safeText(teaser)}</small>
+                  </span>
+                  <span class="travel-country-card-toggle" aria-hidden="true">⌄</span>
+                </summary>
+                <div class="travel-country-detail">
+                  <p>${safeText(country.tip)}</p>
+                  <div class="travel-country-links">
+                    <a href="${TRAVEL_COUNTRY_ADVICE_URL}" target="_blank" rel="noopener noreferrer">Conseils officiels par pays · France Diplomatie ↗</a>
+                    ${extraSource}
+                  </div>
+                </div>
+              </details>
+            `;
+          }).join("")}
+        </div>
+      </details>
+    `;
+  }).join("");
+
+  elements.travelCountryRegions.innerHTML = markup || '<p class="travel-country-empty">Aucun pays trouvé. Essaie un autre nom ou efface ta recherche.</p>';
+  elements.travelCountryCount.textContent = query
+    ? `${visibleCountries} ${visibleCountries === 1 ? "pays trouvé" : "pays trouvés"}.`
+    : `${totalCountries} pays répertoriés. Ouvre une région ou cherche un pays précis.`;
 }
 
 function renderAvatar(container, avatar) {
@@ -3417,6 +3617,9 @@ elements.resourceGrid.addEventListener("change", (event) => {
   const checkbox = event.target.closest("[data-resource-track]");
   if (checkbox) toggleResourceTracking(checkbox.dataset.resourceTrack, checkbox.checked);
 });
+elements.travelCountrySearch.addEventListener("input", () => {
+  renderTravelCountryTips(elements.travelCountrySearch.value);
+});
 elements.profileModal.addEventListener("click", (event) => {
   if (event.target === elements.profileModal) closeProfileModal();
 });
@@ -3496,6 +3699,7 @@ window.addEventListener("resize", () => {
 
 updateHeaderAvatar();
 renderHousingResources();
+renderTravelCountryTips();
 document.querySelectorAll("[data-destination-image]").forEach((image) => {
   image.addEventListener("error", () => {
     image.hidden = true;
